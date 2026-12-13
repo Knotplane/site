@@ -1,0 +1,53 @@
+/* Documentation layout. Shared variables and base styles live in ../site.css. */
+.docs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
+.brand img { width: 28px; height: 28px; }
+.back-link { color: var(--muted); font-size: .83rem; text-decoration: none; }
+.back-link:hover, .back-link:focus-visible, .docs-footer a:hover, .docs-footer a:focus-visible { color: var(--accent); }
+.docs-shell { display: grid; grid-template-columns: 230px minmax(0, 800px); gap: 80px; max-width: 1240px; margin: 0 auto; padding: 72px 32px 100px; }
+.docs-nav { position: sticky; top: 32px; align-self: start; }
+.eyebrow { color: var(--accent); font-size: .68rem; font-weight: 700; letter-spacing: .16em; margin: 0 0 14px; }
+.docs-nav h1 { font-size: 1.8rem; letter-spacing: -.05em; margin: 0 0 32px; }
+.docs-nav nav { display: grid; gap: 14px; border-left: 1px solid var(--line); padding-left: 18px; }
+.docs-nav nav a { color: var(--muted); font-size: .85rem; text-decoration: none; }
+.docs-nav nav a:hover, .docs-nav nav a:focus-visible { color: var(--fg); }
+.docs-main { min-width: 0; }
+.docs-hero { border-bottom: 1px solid var(--line); padding-bottom: 54px; }
+.docs-hero h2 { max-width: 700px; font-size: clamp(2.2rem, 5vw, 4.3rem); letter-spacing: -.07em; line-height: 1.05; margin: 0 0 24px; }
+.docs-hero p:last-child { color: var(--muted); font-size: 1.05rem; line-height: 1.9; max-width: 680px; }
+.doc-section { border-bottom: 1px solid var(--line); padding: 68px 0; scroll-margin-top: 30px; }
+.section-heading { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.section-heading span { color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+.section-heading h3 { font-size: 1.65rem; letter-spacing: -.04em; margin: 0; }
+.doc-section p, .doc-section li { color: var(--muted); line-height: 1.9; }
+.doc-section p { margin: 0 0 18px; }
+.doc-section ol { padding-left: 22px; margin: 24px 0; }
+code { color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .83em; }
+pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); border-radius: 6px; margin: 24px 0; overflow-x: auto; padding: 18px 20px; }
+pre code { color: var(--accent); line-height: 1.75; white-space: pre; }
+.callout { background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 6px; color: var(--muted); line-height: 1.75; margin-top: 26px; padding: 16px 18px; }
+.callout strong { color: var(--fg); }
+.docs-footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 28px; color: var(--muted); font-size: .8rem; }
+.docs-footer a { color: var(--fg); text-decoration: none; }
+@media (max-width: 800px) {
+  .docs-header { padding: 20px; }
+  .docs-shell { display: block; padding: 46px 20px 72px; }
+  .docs-nav { position: static; margin-bottom: 54px; }
+  .docs-nav h1 { margin-bottom: 20px; }
+  .docs-nav nav { display: flex; flex-wrap: wrap; gap: 8px 16px; border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .docs-nav nav a { font-size: .78rem; }
+  .docs-hero { padding-bottom: 40px; }
+  .docs-hero h2 { font-size: clamp(2.1rem, 11vw, 3.5rem); }
+  .doc-section { padding: 48px 0; }
+  .section-heading h3 { font-size: 1.35rem; }
+  .docs-footer { display: block; }
+  .docs-footer span { display: block; margin-top: 8px; }
+}

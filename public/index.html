@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Knotplane は、アプリケーションの構成を管理するセルフホスト型コントロールプレーンです。">
+    <title>Knotplane</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./site.css">
+  </head>
+  <body>
+    <main class="site-shell">
+      <header class="site-header" aria-label="メインナビゲーション">
+        <a class="brand" href="./" aria-label="Knotplane ホーム">
+          <img src="./mark.svg" width="30" height="30" alt="">
+          <span>Knotplane</span>
+        </a>
+        <a class="header-link" href="./docs/index.html">Documentation <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">SELF-HOSTED CONTROL PLANE</p>
+          <h1 id="hero-title">サービスをつなぐ。<br><em>自分のサーバー</em>で。</h1>
+          <p class="lead">サービス、データ、環境をひとつのCanvasで管理する。Knotplaneは自分のDockerホスト上で動く、アプリケーションのための運用基盤です。</p>
+          <div class="hero-actions">
+            <a class="docs-link" href="./docs/index.html#quickstart">ドキュメントを読む <span aria-hidden="true">→</span></a>
+            <p>Dockerで起動 · Private Network · Git連携</p>
+          </div>
+        </div>
+
+        <div class="system-figure" aria-label="Web、API、PostgreSQL、Cacheが同じプライベートネットワークで接続された構成例">
+          <div class="figure-meta"><span>production</span><span>● healthy</span></div>
+          <div class="grid-glow"></div>
+          <svg class="system-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M33 32H67" />
+            <path d="M20.5 39V61" />
+            <path d="M79.5 39V61" />
+            <path d="M33 68H67" />
+          </svg>
+          <div class="network-label">Private network</div>
+          <article class="service service-web">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25"/><path d="M3.9 12h16.2M12 3.75c2.25 2.18 3.45 5.01 3.45 8.25S14.25 18.07 12 20.25c-2.25-2.18-3.45-5.01-3.45-8.25S9.75 5.93 12 3.75Z"/></svg></div><div><strong>web</strong><small>public service</small></div><i>●</i>
+          </article>
+          <article class="service service-api">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.75l-3 12.5"/></svg></div><div><strong>api</strong><small>web service</small></div><i>●</i>
+          </article>
+          <article class="service service-db">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6.25" rx="6.75" ry="2.75"/><path d="M5.25 6.25v5.75c0 1.52 3.02 2.75 6.75 2.75s6.75-1.23 6.75-2.75V6.25M5.25 12v5.75c0 1.52 3.02 2.75 6.75 2.75s6.75-1.23 6.75-2.75V12"/></svg></div><div><strong>postgres</strong><small>resource</small></div><i>●</i>
+          </article>
+          <article class="service service-cache">
+            <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.75 7.25 4.13L12 12 4.75 7.88 12 3.75ZM4.75 12.12 12 16.25l7.25-4.13M4.75 16.12 12 20.25l7.25-4.13"/></svg></div><div><strong>cache</strong><small>Valkey resource</small></div><i>●</i>
+          </article>
+          <div class="canvas-corner top-left"></div><div class="canvas-corner bottom-right"></div>
+        </div>
+      </section>
+
+      <footer class="site-footer"><a href="./docs/index.html">Read the docs <span aria-hidden="true">→</span></a></footer>
+    </main>
+  </body>
+</html>
