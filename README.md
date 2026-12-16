@@ -15,6 +15,8 @@ npm run dev
 
 ブラウザで表示されたローカルURLを開きます。`npm run build` で静的サイトを生成し、`npm run preview` で成果物を確認できます。
 
+`npm run test:build-dependencies` は、静的生成時に使うSVG最適化とCSSセレクタ解析の互換性を確認します。`css-what` は今回の監査指摘に対応するため、SVGOの依存範囲で `8.1.0` に固定しています。
+
 ## 構成
 
 - `src/pages/index.astro` はトップページ
