@@ -2,22 +2,28 @@
 
 Knotplane のホームページとドキュメントを置く静的サイトです。
 
-`public/` が配信するルートです。ビルド手順や依存パッケージはありません。
+Astroで静的HTMLを生成します。ソースは `src/`、公開アセットは `public/`、成果物は `dist/` に出力されます。
 
 ## ローカルで見る
 
+Node.js 22.23.4 以上と npm 9.6.5 以上を使用します。
+
 ```bash
-cd public
-python3 -m http.server 4173 --bind 127.0.0.1
+npm ci
+npm run dev
 ```
 
-ブラウザで `http://localhost:4173` を開きます。
+ブラウザで表示されたローカルURLを開きます。`npm run build` で静的サイトを生成し、`npm run preview` で成果物を確認できます。
 
 ## 構成
 
-- `public/index.html` はトップページ
-- `public/site.css` はトップページのスタイル
-- `public/docs/` はプロダクトドキュメント
+- `src/pages/index.astro` はトップページ
+- `src/documents/guide.mdx` はドキュメント本文とコード例
+- `src/pages/docs/index.astro` は目次とページレイアウト
+- `src/components/` は共有UI
+- `src/styles/` は共有・ページ別スタイル
 - `public/mark.svg` は Knotplane のマーク
+
+`/` と `/docs/` を静的ページとして生成します。ホスティング側でSPAフォールバックは不要です。
 
 製品の実装仕様は [core の docs](https://github.com/Knotplane/core/tree/main/docs) と [SDK README](https://github.com/Knotplane/sdk/blob/main/README.md) を正とします。公開サイトに載せる内容は、実装の変更に合わせてここへ追加します。

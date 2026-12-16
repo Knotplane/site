@@ -1,0 +1,30 @@
+---
+import Brand from "../components/Brand.astro";
+import SystemFigure from "../components/SystemFigure.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/home.css";
+---
+
+<BaseLayout title="Knotplane" description="Knotplane は、アプリケーションの構成を管理するセルフホスト型コントロールプレーンです。">
+  <main class="site-shell">
+    <header class="site-header" aria-label="メインナビゲーション">
+      <Brand />
+      <a class="header-link" href="/docs/">Documentation <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SELF-HOSTED CONTROL PLANE</p>
+        <h1 id="hero-title">サービスをつなぐ。<br /><em>自分のサーバー</em>で。</h1>
+        <p class="lead">サービス、データ、環境をひとつのCanvasで管理する。Knotplaneは自分のDockerホスト上で動く、アプリケーションのための運用基盤です。</p>
+        <div class="hero-actions">
+          <a class="docs-link" href="/docs/#quickstart">ドキュメントを読む <span aria-hidden="true">→</span></a>
+          <p>Dockerで起動 · Private Network · Git連携</p>
+        </div>
+      </div>
+      <SystemFigure />
+    </section>
+
+    <footer class="site-footer"><a href="/docs/">Read the docs <span aria-hidden="true">→</span></a></footer>
+  </main>
+</BaseLayout>

@@ -1,4 +1,4 @@
-/* Documentation layout. Shared variables and base styles live in ../site.css. */
+/* Documentation layout. Shared variables and base styles live in global.css. */
 .docs-header {
   display: flex;
   align-items: center;

@@ -1,0 +1,12 @@
+---
+interface Props {
+  className?: string;
+}
+
+const { className = "" } = Astro.props;
+---
+
+<a class:list={["brand", className]} href="/" aria-label="Knotplane ホーム">
+  <img src="/mark.svg" width="30" height="30" alt="" />
+  <span>Knotplane</span>
+</a>
