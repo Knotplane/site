@@ -157,7 +157,11 @@ safe_root_owned_path() {
   local path="$1" metadata owner mode
   [[ -e "$path" && ! -L "$path" ]] || return 1
   metadata="$(stat -c '%u %a' "$path" 2>/dev/null)" || return 1; owner="${metadata%% *}"; mode="${metadata##* }"
-  [[ "$owner" == 0 && "$mode" =~ ^[0-7][0-5][0-5]$ ]]
+  [[ "$owner" == 0 && "$mode" =~ ^[0-7]{3,4}$ ]] || return 1
+  # Group- or world-writable release metadata could be changed after its
+  # checksum is verified. `%a` has no leading zero, so parse explicitly as
+  # base eight instead of trying to encode permissions in a regex.
+  (( (8#$mode & 8#22) == 0 ))
 }
 
 assert_fresh_host() {
@@ -218,6 +222,7 @@ download_release_files() {
   [[ "$calculated" == "$KNOTPLANE_COMPOSE_SHA256" ]] || fail "Compose release checksum does not match the image manifest"
   grep -Fq 'image:' "$compose" || fail "Compose release does not define container images"
   mkdir -p "$RELEASE_DIR"
+  chmod 0755 "$RELEASE_DIR"
   install -m 0644 "$compose" "$RELEASE_DIR/compose.yaml"
   install -m 0600 "$MANIFEST_FILE" "$RELEASE_DIR/images.env"
 }
