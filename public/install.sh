@@ -88,6 +88,7 @@ Automatic Docker setup: Ubuntu 22.04/24.04/26.04, Debian 12/13,
 Rocky Linux/AlmaLinux/RHEL/Oracle Linux 8/9/10, CentOS Stream 9/10,
 and Fedora 43/44/45.
 Other Linux hosts can opt in with an existing local Docker Engine and Compose.
+On macOS or Windows Server, use a Linux guest: https://github.com/Knotplane/installer/tree/main/vm
 
 Options:
   --version vX.Y.Z             install the selected published stable version
@@ -231,7 +232,7 @@ compose_url() { printf '%s/%s/compose.release.yaml' "$RELEASE_ORIGIN" "$KNOTPLAN
 
 detect_platform() {
   local os_release="/etc/os-release" distro version
-  [[ "$(uname -s)" == Linux ]] || fail "Knotplane requires a Linux host"
+  [[ "$(uname -s)" == Linux ]] || fail "Knotplane requires a Linux host or guest. On macOS or Windows Server, see https://github.com/Knotplane/installer/tree/main/vm"
   HOST_ARCH="$(uname -m)"
   case "$HOST_ARCH" in x86_64|aarch64) ;; *) fail "only AMD64 and ARM64 are supported" ;; esac
   if ((DRY_RUN)) && [[ -n "${KNOTPLANE_OS_RELEASE_FILE:-}" ]]; then os_release="$KNOTPLANE_OS_RELEASE_FILE"; fi
