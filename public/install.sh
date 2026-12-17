@@ -23,6 +23,10 @@ KNOTPLANE_HOST_COMMAND_SHA256=""
 MANIFEST_FILE=""
 DRY_RUN=0
 SKIP_RESOURCE_CHECK=0
+NETWORK_MODE="auto"
+PUBLIC_IP=""
+PUBLIC_IP_SPECIFIED=0
+LOCAL_ONLY_SPECIFIED=0
 RESUME=0
 NEW_INSTALL=0
 START_ATTEMPTED=0
@@ -40,6 +44,32 @@ is_sha256() { [[ "$1" =~ ^[a-f0-9]{64}$ ]]; }
 is_version() { [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
 is_image_digest() { [[ "$1" =~ ^ghcr\.io/knotplane/(control|agent|media-worker)@sha256:[a-f0-9]{64}$ ]]; }
 
+is_ipv4() {
+  local value=$1 octet IFS=.
+  [[ $value =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+  read -r -a octet <<<"$value"
+  ((${#octet[@]} == 4)) || return 1
+  for value in "${octet[@]}"; do
+    [[ $value =~ ^(0|[1-9][0-9]{0,2})$ ]] && ((10#$value <= 255)) || return 1
+  done
+}
+
+# Automatically selecting an address is allowed only for a public address on
+# this host. Private, carrier-NAT, loopback, link-local, documentation,
+# multicast, and reserved ranges are deliberately excluded.
+is_public_ipv4() {
+  local address=$1 octet IFS=.
+  is_ipv4 "$address" || return 1
+  read -r -a octet <<<"$address"
+  case ${octet[0]}.${octet[1]}.${octet[2]} in
+    0.*|10.*|127.*|169.254.*|192.0.0|192.0.2|192.88.99|192.168.*|198.18.*|198.19.*|198.51.100|203.0.113) return 1 ;;
+  esac
+  ((10#${octet[0]} < 224)) || return 1
+  ((10#${octet[0]} == 172 && 10#${octet[1]} >= 16 && 10#${octet[1]} <= 31)) && return 1
+  ((10#${octet[0]} == 100 && 10#${octet[1]} >= 64 && 10#${octet[1]} <= 127)) && return 1
+  return 0
+}
+
 usage() {
   cat <<'EOF'
 Usage: install.sh [options]
@@ -48,9 +78,15 @@ Installs a fixed Knotplane image release on Ubuntu 24.04.
 
 Options:
   --manifest-url HTTPS_URL    image-release manifest URL
+  --public-ip IPV4            publish the initial setup URL through this public IPv4 address
+  --local-only                keep HTTP and HTTPS ingress bound to this server only
   --dry-run                   validate the release plan without changing the host
   --skip-resource-check       skip memory and disk capacity checks
   --help                      show this help
+
+On a fresh host, the installer uses a directly attached public IPv4 address
+when it can identify one. Use --public-ip when a cloud NAT maps a public IPv4
+to this host, or --local-only to keep the initial console local.
 
 The image manifest selects immutable GHCR image digests and checksum-addressed
 Compose and host-management files. This installer never builds Knotplane source
@@ -62,12 +98,57 @@ parse_args() {
   while (($#)); do
     case "$1" in
       --manifest-url) [[ -n "${2:-}" ]] || fail "$1 requires a value"; MANIFEST_URL="$2"; shift 2 ;;
+      --public-ip)
+        [[ -n "${2:-}" ]] || fail "$1 requires a value"
+        is_public_ipv4 "$2" || fail "--public-ip must be a globally routable IPv4 address"
+        (( LOCAL_ONLY_SPECIFIED == 0 )) || fail "--public-ip cannot be used with --local-only"
+        NETWORK_MODE="public"; PUBLIC_IP="$2"; PUBLIC_IP_SPECIFIED=1; shift 2 ;;
+      --local-only)
+        (( PUBLIC_IP_SPECIFIED == 0 )) || fail "--local-only cannot be used with --public-ip"
+        NETWORK_MODE="local"; LOCAL_ONLY_SPECIFIED=1; shift ;;
       --dry-run) DRY_RUN=1; shift ;;
       --skip-resource-check) SKIP_RESOURCE_CHECK=1; shift ;;
       --help) usage; exit 0 ;;
       *) fail "unknown option: $1" ;;
     esac
   done
+}
+
+detect_direct_public_ipv4() {
+  local candidate
+  command -v ip >/dev/null 2>&1 || return 1
+  while IFS= read -r candidate; do
+    candidate=${candidate%%/*}
+    if is_public_ipv4 "$candidate"; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done < <(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}')
+  return 1
+}
+
+choose_network_mode() {
+  if [[ $NETWORK_MODE == auto ]]; then
+    if PUBLIC_IP=$(detect_direct_public_ipv4); then NETWORK_MODE="public"; else NETWORK_MODE="local"; fi
+  fi
+}
+
+adopt_resume_network_mode() {
+  local configured_ip
+  (( RESUME )) || return
+  configured_ip=$(awk -F= '$1 == "KNOTPLANE_ADMIN_IP" { if (++seen > 1) exit 2; print $2 } END { exit seen > 1 ? 2 : 0 }' "$HOST_ENV") \
+    || fail "incomplete installation has an invalid public admin setting"
+  if [[ -n $configured_ip ]]; then
+    is_public_ipv4 "$configured_ip" || fail "incomplete installation has an invalid public admin address"
+    (( LOCAL_ONLY_SPECIFIED == 0 )) || fail "cannot resume a public installation with --local-only"
+    if (( PUBLIC_IP_SPECIFIED )) && [[ $PUBLIC_IP != "$configured_ip" ]]; then
+      fail "cannot resume this installation with a different --public-ip"
+    fi
+    NETWORK_MODE="public"; PUBLIC_IP="$configured_ip"
+  else
+    (( PUBLIC_IP_SPECIFIED == 0 )) || fail "cannot resume a local-only installation with --public-ip"
+    NETWORK_MODE="local"; PUBLIC_IP=""
+  fi
 }
 
 manifest_value() {
@@ -172,7 +253,11 @@ assert_fresh_host() {
   fi
   if (( ! RESUME )) && command -v docker >/dev/null 2>&1 && docker ps -aq --filter label=com.docker.compose.project=knotplane | grep -q .; then fail "an existing knotplane Compose project exists. Refusing to take ownership."; fi
   if (( ! RESUME )) && command -v docker >/dev/null 2>&1 && docker volume ls -q --filter label=com.docker.compose.project=knotplane | grep -q .; then fail "existing Knotplane Docker volumes were found. Refusing to take ownership."; fi
-  if (( ! RESUME )) && command -v ss >/dev/null 2>&1 && ss -ltnH | awk '{ print $4 }' | grep -Eq '(:4310|:4311|:4322|:8080|:8443)$'; then fail "a required Knotplane host port is already in use"; fi
+  if (( ! RESUME )) && command -v ss >/dev/null 2>&1; then
+    local ports='(:4310|:4311|:4322|:8080|:8443)$'
+    [[ $NETWORK_MODE == public ]] && ports='(:80|:443|:4310|:4311|:4322)$'
+    ss -ltnH | awk '{ print $4 }' | grep -Eq "$ports" && fail "a required Knotplane host port is already in use"
+  fi
   if (( ! RESUME )) && [[ -e /usr/local/bin/knotplane-host || -L /usr/local/bin/knotplane-host ]]; then fail "an existing knotplane-host command exists. Refusing to replace it without its installation state."; fi
 }
 
@@ -188,7 +273,24 @@ release_files_valid() {
 }
 
 write_host_env() {
-  local temporary
+  local temporary network_lines
+  if [[ $NETWORK_MODE == public ]]; then
+    network_lines=$(cat <<EOF
+KNOTPLANE_ADMIN_IP=$PUBLIC_IP
+KNOTPLANE_HTTP_PORT=80
+KNOTPLANE_HTTPS_PORT=443
+KNOTPLANE_ROUTE_BIND=0.0.0.0
+KNOTPLANE_ACME_RESOLVER=letsencrypt
+EOF
+)
+  else
+    network_lines=$(cat <<'EOF'
+KNOTPLANE_HTTP_PORT=8080
+KNOTPLANE_HTTPS_PORT=8443
+KNOTPLANE_ROUTE_BIND=127.0.0.1
+EOF
+)
+  fi
   temporary="$(mktemp "${WORK_DIR}/host.env.XXXXXX")"; chmod 0600 "$temporary"
   cat > "$temporary" <<EOF
 # Created by Knotplane installer. Keep this file mode 0600.
@@ -201,9 +303,7 @@ KNOTPLANE_HISTORY_FILE=$INSTALL_ROOT/releases/history
 KNOTPLANE_ADMIN_BIND=127.0.0.1
 KNOTPLANE_ADMIN_PORT=4310
 KNOTPLANE_SITES_PORT=4311
-KNOTPLANE_HTTP_PORT=8080
-KNOTPLANE_HTTPS_PORT=8443
-KNOTPLANE_ROUTE_BIND=127.0.0.1
+$network_lines
 EOF
   mv "$temporary" "$HOST_ENV"; HOST_ENV_WRITTEN=1
 }
@@ -275,6 +375,26 @@ wait_for_setup_token() {
   fail "initial setup token was not created within 90 seconds"
 }
 
+read_setup_token() {
+  compose_release exec -T control sh -c 'test -s /data/setup-token && cat /data/setup-token'
+}
+
+verify_public_admin_tls() {
+  local deadline=$((SECONDS + 180)) response attempts=0
+  while (( SECONDS < deadline )); do
+    response=$(curl --noproxy '*' --fail --silent --show-error --max-time 5 --connect-timeout 3 \
+      --connect-to "${PUBLIC_IP}:443:127.0.0.1:443" \
+      "https://${PUBLIC_IP}/api/v1/session" 2>/dev/null) || response=''
+    if [[ $response == *'"initialized"'* ]]; then
+      return 0
+    fi
+    ((attempts += 1))
+    if (( attempts % 10 == 0 )); then say "Waiting for the public TLS certificate to become trusted"; fi
+    sleep 3
+  done
+  return 1
+}
+
 cleanup_unactivated_failure() {
   local status="${1:-$?}"; trap - EXIT
   rm -f -- "$MANIFEST_FILE"
@@ -293,31 +413,70 @@ cleanup_unactivated_failure() {
 }
 
 print_next_steps() {
+  local token local_url public_url
   cat <<EOF
 
-Knotplane ${KNOTPLANE_VERSION} is running with its management ports bound only to this server.
+Knotplane ${KNOTPLANE_VERSION} is running.
 
-From your computer, create a tunnel if one is not already open:
+EOF
+  if [[ ! -t 1 ]]; then
+    cat <<'EOF'
+Setup links are shown only in an interactive terminal because they contain a one-time secret.
+Run sudo knotplane-host setup-url on the server to display them.
+EOF
+    return
+  fi
+
+  token=$(read_setup_token) || fail "the setup token is unavailable"
+  [[ $token =~ ^[A-Za-z0-9_-]{32}$ ]] || fail "the setup token has an invalid format"
+  local_url="http://localhost:4310/setup#token=${token}"
+  if [[ $NETWORK_MODE == public ]]; then
+    if verify_public_admin_tls; then
+      public_url="https://${PUBLIC_IP}/setup#token=${token}"
+      cat <<EOF
+Open this one-time registration link from your computer:
+  $public_url
+
+Or, from the server itself:
+  $local_url
+EOF
+    else
+      cat <<EOF
+The public setup address is https://${PUBLIC_IP}/setup, but its TLS certificate is still pending.
+It has no token in this message. Do not bypass a browser certificate warning.
+Use this local address from the server itself:
+  $local_url
+
+When the certificate is ready, run sudo knotplane-host setup-url on the server.
+EOF
+    fi
+  else
+    cat <<EOF
+This installation is local-only. From the server itself, open:
+  $local_url
+
+To open it from another computer, create a tunnel first:
   ssh -L 4310:127.0.0.1:4310 YOUR_USER@YOUR_SERVER
+EOF
+  fi
+  cat <<'EOF'
 
-Keep that SSH terminal open, then open http://localhost:4310 and set the owner password.
-Retrieve the one-time setup token directly on the server:
-  sudo knotplane-host setup-token
+The token is one-time and is removed after the owner is registered. Do not share or save this URL.
 
 The host management command is: knotplane-host
 EOF
 }
 
 main() {
-  parse_args "$@"; load_manifest; validate_release_values; detect_platform; check_resources
+  parse_args "$@"; load_manifest; validate_release_values; detect_platform; choose_network_mode; check_resources
   if ((DRY_RUN)); then
     say "Validated Ubuntu 24.04, $(uname -m), and immutable GHCR release $(release_id)"
-    say "Would install Docker if needed, pull GHCR images, and write $HOST_ENV"
+    say "Would install Docker if needed, pull GHCR images, and write $HOST_ENV with ${NETWORK_MODE} ingress"
     rm -f -- "$MANIFEST_FILE"
     return
   fi
   [[ "$(id -u)" -eq 0 ]] || fail "run this installer with sudo"
-  assert_fresh_host; install_docker
+  assert_fresh_host; adopt_resume_network_mode; install_docker
   WORK_DIR="$(mktemp -d)"; trap 'status=$?; rm -rf -- "$WORK_DIR"; cleanup_unactivated_failure "$status"' EXIT
   if (( RESUME )); then RELEASE_DIR="${INSTALL_ROOT}/releases/$(release_id)"; else
     NEW_INSTALL=1; [[ -e /usr/local/bin/knotplane-host || -L /usr/local/bin/knotplane-host ]] && HOST_COMMAND_PREEXISTED=1

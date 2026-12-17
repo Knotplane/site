@@ -30,9 +30,35 @@ npm run test:docs-usage
 
 `test:docs-usage` は目次、章番号、従来のアンカー、各章の読み込みを検査します。最終的な見た目とリンクは `npm run preview` で `/docs/` を開いて確認してください。
 
-## VPSへインストールする
+## インストール
 
-Knotplane はApache-2.0で公開しています。Ubuntu 24.04（AMD64 / ARM64）のVPSに導入する前に、公式installerの内容を取得して確認してください。ネットワークから取得したスクリプトを直接rootへ渡さないでください。
+Knotplane はApache-2.0で公開しています。v0.1.1以降の新規公開インストールには、Ubuntu 24.04（AMD64 / ARM64）、公開IPv4、他のプロセスが使っていないTCP 80と443、外部から届くその二つのportが必要です。最初の操作は次の一コマンドです。
+
+```bash
+curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash
+```
+
+Docker、Traefik、Let's EncryptのHTTPS証明書、完成済みのKnotplaneイメージを取得して起動します。対話的に実行すると、信頼できる証明書の準備後に公開IPv4のHTTPSセットアップURLと、サーバー上の`http://localhost:4310`がターミナルへ表示されます。証明書の準備中はローカルURLだけです。URLには一度だけ使えるセットアップ情報が含まれるので共有や記録をせず、12文字以上の管理者パスワードを設定します。別のPCからは公開IPv4のHTTPS URLを使い、ローカルURLはサーバー自身かSSHトンネル経由で開きます。登録後は通常のログインURLを使います。任意の管理画面用ドメインは、あらかじめVPSの公開IPへAレコードを向けてから設定します。
+
+TCP 80と443を公開できない環境では、ローカル専用で導入できます。
+
+```bash
+curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash -s -- --local-only
+```
+
+別のPCからローカル専用の管理画面を開くときはSSHトンネルを使います。
+
+```bash
+ssh -L 4310:127.0.0.1:4310 ubuntu@203.0.113.10
+```
+
+NAT内のVPSで公開IPv4を自動取得できない場合は、通常の公開インストールで外部から見えるIPv4を明示します。IPアドレスは実際の公開IPv4へ置き換えてください。
+
+```bash
+curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash -s -- --public-ip 203.0.113.10
+```
+
+公式installerの内容を確認してから実行する場合は、次の手順を使えます。
 
 ```bash
 curl --fail --show-error --location --proto '=https' --tlsv1.2 \
@@ -42,15 +68,7 @@ less /tmp/knotplane-install.sh
 sudo bash /tmp/knotplane-install.sh
 ```
 
-導入後はローカルへSSHトンネルを作り、セットアップトークンを取得します。インストーラーのソース・検証手順は[GitHubのinstaller](https://github.com/Knotplane/installer)、更新・ロールバックなどの手順は[host operations](https://github.com/Knotplane/installer/blob/main/OPERATIONS.md)を参照してください。
-
-内容を確認済みで、そのまま実行する判断をした新規Ubuntu 24.04 VPSでは、短縮形も利用できます。
-
-```bash
-curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash
-```
-
-短縮形より、上のダウンロードして内容を確認する手順を推奨します。
+インストーラーのソース・検証手順は[GitHubのinstaller](https://github.com/Knotplane/installer)、更新・ロールバックなどの手順は[host operations](https://github.com/Knotplane/installer/blob/main/OPERATIONS.md)を参照してください。
 
 ## Cloudflare へ公開する
 

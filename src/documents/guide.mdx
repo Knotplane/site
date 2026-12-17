@@ -5,31 +5,34 @@
 </section>
 
 <section className="doc-section" id="install">
-  <div className="section-heading"><span>01</span><h3>VPSへインストールする</h3></div>
+  <div className="section-heading"><span>01</span><h3>インストール</h3></div>
 
-  <p>新しく用意したUbuntu 24.04のAMD64またはARM64 VPSが必要です。<code>sudo</code>を使えるSSHユーザーで接続してください。KnotplaneはこのVPSのDockerを使ってアプリを動かすため、他の重要なDocker作業と混ぜない専用VPSがおすすめです。</p>
+  <p>Ubuntu 24.04（AMD64 / ARM64）のサーバーで実行します。</p>
 
-  <ol className="install-steps">
-    <li><strong>自分のPCでVPSへ接続する</strong><p>PCのターミナルで実行します。<code>ubuntu</code>と<code>203.0.113.10</code>は、あなたのSSHユーザー名とVPSのIPアドレスに置き換えてください。このターミナルはVPSの操作にも使うので、最後まで開いたままにします。</p><pre><code>ssh -L 4310:127.0.0.1:4310 ubuntu@203.0.113.10</code></pre></li>
-    <li><strong>同じターミナルでインストールする</strong><p>SSH接続ができたら、VPSで実行します。Dockerがなければ自動で導入され、公開済みのKnotplaneイメージを取得して起動します。</p><details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、VPS上でファイルとして取得して中身を確認できます。</p><pre><code>{`curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
+  <div className="command-card install-command"><div><span className="command-label">ターミナルで実行</span><pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash`}</code></pre></div><button className="copy-command" type="button" data-copy-command="curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash">コピー</button><span className="copy-status" role="status" aria-live="polite"></span></div>
+
+  <p>公開して使う場合は、公開IPv4と外部から届くTCP 80 / 443が必要です。</p>
+
+  <details className="guide-details"><summary>公開インストールの要件</summary><p>VPSのネットワークインターフェースに公開IPv4があり、TCP 80と443がほかのプロセスに使われておらず、インターネットから到達できることを確認してください。インストーラーはDocker、Traefik、Let's EncryptのHTTPS証明書、完成済みのKnotplaneイメージを設定します。</p></details>
+
+  <details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、ファイルとして取得して中身を確認できます。</p><pre><code>{`curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
 less /tmp/knotplane-install.sh
-sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details><div className="command-card install-command"><div><span className="command-label">VPSで実行</span><pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash`}</code></pre></div><button className="copy-command" type="button" data-copy-command="curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash">コピー</button><span className="copy-status" role="status" aria-live="polite"></span></div><p>完了すると、次に実行するコマンドが表示されます。</p></li>
-  </ol>
+sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details>
 </section>
 
 <section className="doc-section" id="quickstart">
   <div className="section-heading"><span>02</span><h3>管理者パスワードを設定する</h3></div>
 
-  <ol className="install-steps install-steps-continued" start="3">
-    <li><strong>セットアップトークンを表示する</strong><p>同じVPSのターミナルで実行します。</p><pre><code>sudo knotplane-host setup-token</code></pre><p>表示された文字列は一度だけ使うログイン用トークンです。ほかの人に送ったり、メモへ残したりしないでください。</p></li>
-    <li><strong>自分のPCのブラウザで管理者を登録する</strong><p>SSH接続を閉じずに、PCのブラウザで <a className="local-link" href="http://localhost:4310">http://localhost:4310</a> を開きます。画面の「管理者を登録」で、セットアップトークンと新しい管理者パスワードを入力します。</p></li>
+  <ol className="install-steps install-steps-continued">
+    <li><strong>表示されたURLを開く</strong><p>インストールを対話的に実行すると、ターミナルにセットアップURLが表示されます。信頼できるHTTPS証明書が準備できた公開IPv4用のURLと、サーバー上で開く <code>{`http://localhost:4310`}</code> です。証明書の準備中はローカルURLだけが表示されます。URLには一度だけ使えるセットアップ情報が含まれるため、共有や記録はしません。</p></li>
+    <li><strong>管理者を登録する</strong><p>別のPCから開く場合は公開IPv4のHTTPS URLを使います。ローカルURLはサーバー自身で開くか、SSHトンネル経由で使います。表示されたURLを開き、12文字以上の管理者パスワードを入力します。必要なら管理画面用のドメインも設定して「はじめる」を押します。ドメインを使う場合は、先にそのAレコードをVPSの公開IPへ向けてください。</p><details className="guide-details"><summary>HTTPSのセットアップURLがまだ表示されない場合</summary><p>公開IPのHTTPS証明書の準備には少し時間がかかることがあります。少し待ってから、対話的なVPSターミナルで次を実行します。未使用の同じセットアップ情報を含むURLだけを再表示します。登録後は通常のログインURLを使い、セットアップURLやトークンを共有しません。</p><pre><code>sudo knotplane-host setup-url</code></pre><p>公開インストールはLet's Encryptへ証明書を自動登録し、公開IPとアプリのHTTPSを設定します。利用条件は <a href="https://letsencrypt.org/repository/">Let's Encryptの利用規約</a> を確認してください。</p></details><details className="guide-details"><summary>公開IPを使わない場合、またはSSHだけで管理する場合</summary><p>TCP 80と443を公開できない環境では、インストール時に<code>{`--local-only`}</code>を指定します。別のPCからサーバー上のローカル管理画面を開くには、SSH接続を開いたままにします。</p><pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash -s -- --local-only`}</code></pre><pre><code>{`ssh -L 4310:127.0.0.1:4310 ubuntu@203.0.113.10`}</code></pre></details><details className="guide-details"><summary>公開IPv4が自動取得できないNAT環境の場合</summary><p>外部から見えるIPv4を指定して通常の公開インストールを行えます。下のIPアドレスは実際の公開IPv4へ置き換えてください。</p><pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash -s -- --public-ip 203.0.113.10`}</code></pre></details></li>
   </ol>
 
-  <div className="success-card"><strong>ここまでできたら成功です</strong><p>PCのブラウザにKnotplaneの管理画面が開き、管理者パスワードでログインできます。管理画面はVPSへ直接公開されていません。SSH接続を開いている間だけ、あなたのPCから開けます。</p></div>
+  <div className="success-card"><strong>ここまでできたら成功です</strong><p>管理者登録後は通常のログインURLから、設定した管理者パスワードでログインできます。公開ホストではHTTPS経由で管理画面とアプリを使えます。<code>{`--local-only`}</code>で導入したホストはSSHトンネルを使います。</p></div>
 
   <details className="guide-details"><summary>導入後の操作と、以前のsource-releaseからの移行</summary><p>状態確認は <code>sudo knotplane-host status</code>、診断は <code>sudo knotplane-host doctor</code>、更新は <code>sudo knotplane-host update</code>、戻すときは <code>sudo knotplane-host rollback</code> です。このinstallerは新しいVPSへの導入用です。既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止します。</p><p>既存のsource-releaseを完成イメージ方式へ移行する場合は、<a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md#migrating-an-existing-source-installation">検証済みの移行手順</a>でhost commandを置き換えてから、<code>sudo knotplane-host update</code>を実行してください。日々のホスト保守は<a href="#host">ホストの保守</a>、詳しい操作は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p></details>
 
-  <details className="guide-details"><summary>困ったとき</summary><ul><li><strong>ブラウザで開けない</strong>。SSH接続を開いたままか、接続先のユーザー名とIPアドレスを確認してください。</li><li><strong>インストールが止まる</strong>。<code>sudo knotplane-host doctor</code>でDockerとサービスの状態を確認してください。</li><li><strong>トークンが使えない</strong>。管理者登録後は使えなくなります。管理者パスワードでログインしてください。</li></ul></details>
+  <details className="guide-details"><summary>困ったとき</summary><ul><li><strong>ブラウザで開けない</strong>。公開ホストではTCP 80と443、公開IPv4、HTTPS証明書の準備を確認し、未使用なら<code>sudo knotplane-host setup-url</code>を対話的なVPSターミナルで実行してください。<code>{`--local-only`}</code>ではSSHトンネルを開いたままか、接続先のユーザー名とIPアドレスを確認してください。</li><li><strong>インストールが止まる</strong>。<code>sudo knotplane-host doctor</code>でDockerとサービスの状態を確認してください。</li><li><strong>セットアップURLが使えない</strong>。URLは一度だけ使えます。登録後は通常のログインURLを使ってください。</li></ul></details>
 
   <details className="guide-details"><summary>ローカル開発とSDKを使う場合</summary><p>開発用checkoutでは、<code>core</code>で<code>{`docker compose up --build -d`}</code>を実行できます。SDKのビルド、ログイン、構成の適用は<a href="#cli">CLIと設定ファイル</a>を確認してください。詳しいAPIとパッケージは <a href="https://github.com/Knotplane/sdk">SDK README</a> にあります。</p></details>
 

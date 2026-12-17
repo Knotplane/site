@@ -14,28 +14,21 @@
       <tr><td>種類</td><td><code>Web / API</code></td></tr>
       <tr><td>Docker image</td><td><code>nginx:1.27-alpine</code></td></tr>
       <tr><td>Port</td><td><code>80</code></td></tr>
-      <tr><td>Domains</td><td><code>demo.localhost</code></td></tr>
+      <tr><td>Domains</td><td><code>demo.example.com</code></td></tr>
     </tbody>
   </table>
 
-  「デプロイ」を押します。保護された環境では画面下の「未適用の変更」に計画が現れます。「承認」、続けて「適用」を押してください。非保護環境ではすぐ適用が始まります。ノードが<code>running</code>になり、右側のサービスを選んだとき「公開URL」に<code>demo.localhost</code>が表示されれば、サービスの起動まで完了です。失敗したときは、同じ画面の「ログ」でビルドまたは起動のメッセージを確認します。
+  「デプロイ」を押します。保護された環境では画面下の「未適用の変更」に計画が現れます。「承認」、続けて「適用」を押してください。非保護環境ではすぐ適用が始まります。ノードが<code>running</code>になり、右側のサービスを選んだとき「公開URL」に<code>demo.example.com</code>が表示されれば、サービスの起動まで完了です。失敗したときは、同じ画面の「ログ」でビルドまたは起動のメッセージを確認します。
 
-  <h4>VPS上で公開経路を確かめる</h4>
+  <h4>公開したWebサービスを確認する</h4>
 
-  インストール直後のingressはVPS自身の<code>127.0.0.1:8443</code>でHTTPSを待ち受けます。Webサービスの公開ルートはHTTPS側だけです。VPSのSSHターミナルで次を実行してください。<code>{`--resolve`}</code>が<code>demo.localhost</code>をVPSのloopbackへ向けるため、実際のDomainとHost headerで確認できます。<code>-k</code>は、ローカル確認用のTLS証明書を検証しない指定です。
+  公開インストールではTraefikがTCP 80と443を受け、Let's Encryptの証明書を自動取得します。デプロイ前に<code>demo.example.com</code>のAレコードをVPSの公開IPv4へ向けてください。DNSと証明書の準備後、外部ネットワークから次を開きます。
 
-  ```sh
-  curl -k --resolve demo.localhost:8443:127.0.0.1 \
-    https://demo.localhost:8443/
-  ```
+  <pre><code>{`https://demo.example.com`}</code></pre>
 
-  <code>Welcome to nginx!</code>を含むHTMLが返れば、<code>demo.localhost</code>というhostnameからingressを通ってコンテナまで到達しています。Portを開いただけではアプリは選ばれません。Domainと一致するhostnameが必要です。PCのブラウザからHTTPSを確認する場合は、管理画面用の最初のSSH接続を開いたまま、別のローカルターミナルでHTTPS ingressだけを転送します。<code>ubuntu</code>と<code>203.0.113.10</code>は、SSHユーザー名とVPSのIPアドレスへ置き換えてください。
+  <code>Welcome to nginx!</code>が返れば、<code>demo.example.com</code>というhostnameからTraefikを通ってコンテナまで到達しています。Portを開いただけではアプリは選ばれません。Domainと一致するhostnameが必要です。HTTPSを直接確認できない場合は、DNS、TCP 80と443、証明書の準備を確認してください。
 
-  ```sh
-  ssh -L 8443:127.0.0.1:8443 ubuntu@203.0.113.10
-  ```
-
-  その後、PCで <a className="local-link" href="https://demo.localhost:8443">https://demo.localhost:8443</a> を開きます。証明書の警告はこのローカル確認で想定されます。インターネットへアプリを公開する前に、DNS、TLS、ファイアウォールを設定してください。
+  <details className="guide-details"><summary>既存のv0.1.0ホスト、または<code>{`--local-only`}</code>導入の場合</summary><p>この方式ではingressが<code>127.0.0.1:8443</code>で待ち受けます。公開にはVPS側のリバースプロキシとDNS、TLSの設定が別に必要です。ローカル確認だけなら、VPSで次を実行します。</p><pre><code>{`curl -k --resolve demo.localhost:8443:127.0.0.1 https://demo.localhost:8443/`}</code></pre><p>別のPCから確認する場合は、管理画面用とは別に<code>{`ssh -L 8443:127.0.0.1:8443 ubuntu@203.0.113.10`}</code>を開いてください。これは公開インストールの手順ではありません。</p></details>
 
   <h4>Canvasで構成を育てる</h4>
 

@@ -82,26 +82,19 @@
     <li>CanvasでWeb serviceを作成または <strong>設定</strong> を開き、アプリが待ち受ける <strong>Port</strong> と <strong>Domains</strong> に <code>app.example.com</code> を入力して保存します。BotとJobにはPortやDomainを設定できません。</li>
   </ol>
 
-  <p>公式インストーラーでアプリを公開する場合は、<code>/etc/knotplane/host.env</code>の既定値を変えず、VPS上でHTTPS通信を受け付けるリバースプロキシを使います。これは<code>127.0.0.1:8443</code>へだけ接続し、管理画面の<code>4310</code>を外部へ公開しません。</p>
+  <p>v0.1.1以降の公開インストールでは、TraefikがVPSのTCP 80と443を直接受け、Let's Encryptの証明書を自動取得します。別のリバースプロキシを同じportで動かす必要はありません。管理画面用の任意ドメインは初期セットアップで設定できます。管理画面の<code>4310</code>をインターネットへ直接公開しないでください。</p>
 
   <ol>
     <li>公開DNSの<code>app.example.com</code>をVPSの公開IPへ向けます。</li>
-    <li>VPSのリバースプロキシで<code>app.example.com:443</code>の公開TLS証明書を設定し、転送先を<code>{`https://127.0.0.1:8443`}</code>にします。</li>
-    <li>リバースプロキシはクライアントから受けた<code>Host: app.example.com</code>を保持し、転送先TLSのSNIも<code>app.example.com</code>にします。転送先の証明書を検証するなら、その証明書を発行したCAをリバースプロキシの信頼する証明書の一覧へ設定します。</li>
-    <li>外部ネットワークから<code>{`https://app.example.com`}</code>を開き、期待するServiceの応答と公開証明書の有効なチェーンを確認します。</li>
+    <li>CanvasのWeb serviceに同じ<code>app.example.com</code>をDomainとして設定して、変更を適用します。</li>
+    <li>外部ネットワークから<code>{`https://app.example.com`}</code>を開き、期待するServiceの応答と有効な証明書を確認します。DNSや証明書の準備中は少し待ってから再試行します。</li>
   </ol>
 
-  <p>KnotplaneはHTTPS側でhostnameによりServiceを選びます。VPSの<code>8080</code>へ80番を転送してもWebサービスのルートにはなりません。管理画面をSSHトンネルのままにしてアプリだけを公開する運用では、WebAuthnの設定変更は不要です。GitHub Appを使う場合だけは、管理画面自体をGitHubから届く同一の公開HTTPS originで開けるようにし、そのoriginに合わせてWebAuthn originとRP IDを設定します。</p>
+  <p>KnotplaneはHTTPS側でhostnameによりServiceを選びます。VPSの<code>8080</code>へ80番を転送してもWebサービスのルートにはなりません。GitHub Appを使う場合は、管理画面自体もGitHubから到達できる公開HTTPS domainを初期セットアップで設定し、そのoriginに合わせてWebAuthn originとRP IDを設定します。</p>
 
-  <p>source checkoutを運用する場合は、DNSをこのhostへ向け、TCP 80と443を許可し、<code>KNOTPLANE_ROUTE_BIND=0.0.0.0</code> と <code>KNOTPLANE_ACME_EMAIL</code> を指定してから、checkoutの <code>core</code> ディレクトリでACME overrideを起動できます。</p>
-
-  ```sh
-  cd /path/to/core
-  KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
-    docker compose -f compose.yaml -f compose.acme.yaml up --build -d
-  ```
-
-  <p>これはsource checkout用の手順です。インストーラー導入先で、このコマンドを任意のディレクトリから実行しないでください。DNS反映後はVPSの外部ネットワークから <code>{`https://app.example.com`}</code> を開き、期待する応答と有効な証明書チェーンを確認します。</p>
+  <details className="guide-details"><summary>既存のv0.1.0ホスト、<code>{`--local-only`}</code>、またはsource checkoutの場合</summary><p>これらの環境では既定のingressが<code>127.0.0.1:8443</code>だけで待ち受けます。外部公開にはVPS側のリバースプロキシが必要です。<code>app.example.com:443</code>の公開TLSを設定し、<code>{`https://127.0.0.1:8443`}</code>へ転送するときはHost headerとSNIを<code>app.example.com</code>のまま保ちます。</p><p>source checkoutを公開する場合は、DNSをこのhostへ向け、TCP 80と443を許可し、<code>KNOTPLANE_ROUTE_BIND=0.0.0.0</code> と <code>KNOTPLANE_ACME_EMAIL</code> を指定してから、checkoutの <code>core</code> ディレクトリでACME overrideを起動できます。</p><pre><code>{`cd /path/to/core
+KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
+  docker compose -f compose.yaml -f compose.acme.yaml up --build -d`}</code></pre><p>これはsource checkout用の手順です。インストーラー導入先で、このコマンドを任意のディレクトリから実行しないでください。DNS反映後はVPSの外部ネットワークから <code>{`https://app.example.com`}</code> を開き、期待する応答と有効な証明書チェーンを確認します。</p></details>
 
   <h4>公開ルートを制限する</h4>
 

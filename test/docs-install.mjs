@@ -8,17 +8,34 @@ const page = await readFile(fileURLToPath(new URL("../src/pages/docs/index.astro
 assert.match(guide, /id="install"/);
 assert.match(guide, /id="quickstart"/);
 assert.match(guide, /Ubuntu 24\.04/);
+assert.match(guide, /<h3>インストール<\/h3>/);
+assert.match(guide, /公開IPv4/);
+assert.match(guide, /TCP 80と443/);
 assert.match(guide, /ssh -L 4310:127\.0\.0\.1:4310 ubuntu@203\.0\.113\.10/);
 assert.match(guide, /curl -fsSL https:\/\/knotplane\.tah5882\.dev\/install\.sh \| sudo bash/);
-assert.match(guide, /sudo knotplane-host setup-token/);
-assert.match(guide, /href="http:\/\/localhost:4310"/);
+assert.match(guide, /sudo knotplane-host setup-url/);
+assert.match(guide, /sudo bash -s -- --local-only/);
+assert.match(guide, /curl -fsSL https:\/\/knotplane\.tah5882\.dev\/install\.sh \| sudo bash -s -- --public-ip 203\.0\.113\.10/);
+assert.doesNotMatch(guide, /sudo knotplane-host setup-token/);
+assert.match(guide, /HTTPSのセットアップURL/);
+assert.match(guide, /http:\/\/localhost:4310/);
+assert.match(guide, /証明書の準備中はローカルURLだけが表示されます/);
+assert.match(guide, /未使用の同じセットアップ情報を含むURLだけを再表示/);
+assert.match(guide, /登録後は通常のログインURLを使い/);
+assert.doesNotMatch(guide, /href="http:\/\/localhost:4310"/);
 assert.match(guide, /sudo knotplane-host update/);
 assert.match(guide, /data-copy-command="curl -fsSL https:\/\/knotplane\.tah5882\.dev\/install\.sh \| sudo bash"/);
 assert.match(guide, /curl --fail --show-error --location/);
-assert.match(guide, /管理者パスワードを設定する/);
-assert.doesNotMatch(guide, /別のターミナルでVPSへSSH接続する/);
-assert.match(guide, /同じターミナルでインストールする/);
-assert.doesNotMatch(guide, /上のコマンドを実行/);
+assert.match(guide, /管理者を登録する/);
+assert.doesNotMatch(guide, /VPSへインストールする/);
+assert.doesNotMatch(guide, /自分のPCでVPSへ接続する/);
+assert.doesNotMatch(guide, /SSH接続ができたら/);
+assert.match(guide, /公開IPを使わない場合、またはSSHだけで管理する場合/);
+assert.ok(
+  guide.indexOf("curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash") < guide.indexOf("ssh -L 4310:127.0.0.1:4310"),
+  "the installer command must appear before optional SSH forwarding",
+);
+assert.match(page, /\["install", "インストール"\]/);
 assert.doesNotMatch(guide, /新しいinstallerを一度実行してGHCR方式へ移行/);
 assert.match(guide, /Migrating-an-existing-source-installation/i);
 assert.match(guide, /既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止/);
