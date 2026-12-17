@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { chmod, lstat, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, link, lstat, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
 const SITE_ORIGIN = "https://knotplane.tah5882.dev";
@@ -17,7 +17,7 @@ function usage() {
   --output-dir /absolute/path/to/site-public
 
 Writes the current prebuilt installer, a checksum-addressed host command and
-Compose file, and releases/images.env. Every image must be pinned by digest.`;
+Compose file, releases/<version>/images.env, and releases/images.env. Every image must be pinned by digest.`;
 }
 
 function fail(message) {
@@ -91,6 +91,36 @@ async function atomicWrite(destination, contents, mode) {
   await rename(temporary, destination);
 }
 
+async function existingManifest(path) {
+  try {
+    const metadata = await lstat(path);
+    if (metadata.isSymbolicLink() || !metadata.isFile()) fail("release manifest must be a regular file: " + path);
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+async function pinManifest(path, contents) {
+  const existing = await existingManifest(path);
+  if (existing !== null) {
+    if (existing !== contents) fail("refusing to replace an already published version manifest: " + path);
+    return;
+  }
+  const temporary = resolve(dirname(path), "." + basename(path) + "." + process.pid + ".tmp");
+  await writeFile(temporary, contents, { mode: 0o644, flag: "wx" });
+  try {
+    try { await link(temporary, path); }
+    catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+      if (await existingManifest(path) !== contents) fail("refusing to replace an already published version manifest: " + path);
+    }
+  } finally {
+    await unlink(temporary);
+  }
+}
+
 function validateImage(value, name) {
   const expected = `ghcr.io/knotplane/${name}@sha256:`;
   if (!value.startsWith(expected) || !isLowercaseHex(value.slice(expected.length), 64)) {
@@ -143,13 +173,24 @@ async function main() {
   await directory(outputDirectory, "--output-dir", true);
   const releasesDirectory = resolve(outputDirectory, "releases");
   await directory(releasesDirectory, "release output directory", true);
+  const stableManifestPath = resolve(releasesDirectory, "images.env");
+  const currentStable = await existingManifest(stableManifestPath);
+  if (currentStable?.split("\n").includes("KNOTPLANE_VERSION=" + version) && currentStable !== manifest) {
+    fail("refusing to change the already published stable manifest for " + version);
+  }
+  const versionDirectory = resolve(releasesDirectory, version);
+  await directory(versionDirectory, "versioned release directory", true);
+  const versionManifestPath = resolve(versionDirectory, "images.env");
+  const prior = await existingManifest(versionManifestPath);
+  if (prior !== null && prior !== manifest) fail("refusing to replace an already published version manifest: " + version);
   await directory(hostDirectory, "checksum-addressed host command directory", true);
   await directory(composeDirectory, "checksum-addressed compose directory", true);
 
   await atomicWrite(resolve(outputDirectory, "install.sh"), installContents, 0o755);
   await atomicWrite(resolve(hostDirectory, "knotplane-host"), hostContents, 0o755);
   await atomicWrite(resolve(composeDirectory, "compose.release.yaml"), composeContents, 0o644);
-  await atomicWrite(resolve(releasesDirectory, "images.env"), manifest, 0o644);
+  await pinManifest(versionManifestPath, manifest);
+  await atomicWrite(stableManifestPath, manifest, 0o644);
 
   process.stdout.write([
     "Published prebuilt release files:",

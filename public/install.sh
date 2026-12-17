@@ -13,6 +13,8 @@ readonly MINIMUM_MEMORY_KIB=$((4 * 1024 * 1024))
 readonly MINIMUM_DISK_KIB=$((20 * 1024 * 1024))
 
 MANIFEST_URL="${KNOTPLANE_IMAGE_MANIFEST_URL:-$DEFAULT_MANIFEST_URL}"
+REQUESTED_VERSION=""
+MANIFEST_OVERRIDE=0
 KNOTPLANE_VERSION=""
 KNOTPLANE_COMPOSE_SHA256=""
 KNOTPLANE_CONTROL_IMAGE=""
@@ -88,6 +90,7 @@ and Fedora 43/44/45.
 Other Linux hosts can opt in with an existing local Docker Engine and Compose.
 
 Options:
+  --version vX.Y.Z             install the selected published stable version
   --manifest-url HTTPS_URL    image-release manifest URL
   --public-ip IPV4            publish the initial setup URL through this public IPv4 address
   --local-only                keep HTTP and HTTPS ingress bound to this server only
@@ -109,7 +112,11 @@ EOF
 parse_args() {
   while (($#)); do
     case "$1" in
-      --manifest-url) [[ -n "${2:-}" ]] || fail "$1 requires a value"; MANIFEST_URL="$2"; shift 2 ;;
+      --version)
+        [[ -z "$REQUESTED_VERSION" ]] || fail "specify --version only once"
+        [[ "${2:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "--version requires vMAJOR.MINOR.PATCH"
+        REQUESTED_VERSION="$2"; shift 2 ;;
+      --manifest-url) [[ -n "${2:-}" ]] || fail "$1 requires a value"; MANIFEST_URL="$2"; MANIFEST_OVERRIDE=1; shift 2 ;;
       --public-ip)
         [[ -n "${2:-}" ]] || fail "$1 requires a value"
         is_public_ipv4 "$2" || fail "--public-ip must be a globally routable IPv4 address"
@@ -125,6 +132,12 @@ parse_args() {
       *) fail "unknown option: $1" ;;
     esac
   done
+  if [[ -n "$REQUESTED_VERSION" ]]; then
+    if ((MANIFEST_OVERRIDE)) || [[ -n "${KNOTPLANE_IMAGE_MANIFEST_URL:-}" ]]; then
+      fail "--version cannot be combined with a custom manifest URL"
+    fi
+    MANIFEST_URL="${RELEASE_ORIGIN}/${REQUESTED_VERSION}/images.env"
+  fi
 }
 
 detect_direct_public_ipv4() {
@@ -187,10 +200,14 @@ validate_manifest_shape() {
 load_manifest() {
   is_https_url "$MANIFEST_URL" || fail "manifest URL must be HTTPS"
   MANIFEST_FILE="$(mktemp)"
-  curl --fail --show-error --silent --location --proto '=https' --tlsv1.2 "$MANIFEST_URL" --output "$MANIFEST_FILE"
+  curl --fail --show-error --silent --location --proto '=https' --tlsv1.2 "$MANIFEST_URL" --output "$MANIFEST_FILE" || {
+    [[ -z "$REQUESTED_VERSION" ]] || fail "could not fetch official manifest for $REQUESTED_VERSION"
+    fail "could not fetch image manifest"
+  }
   [[ "$(wc -c < "$MANIFEST_FILE")" -le 4096 ]] || fail "image manifest is too large"
   validate_manifest_shape "$MANIFEST_FILE"
   KNOTPLANE_VERSION="$(manifest_value "$MANIFEST_FILE" KNOTPLANE_VERSION)"
+  [[ -z "$REQUESTED_VERSION" || "$KNOTPLANE_VERSION" == "$REQUESTED_VERSION" ]] || fail "manifest version does not match $REQUESTED_VERSION"
   KNOTPLANE_COMPOSE_SHA256="$(manifest_value "$MANIFEST_FILE" KNOTPLANE_COMPOSE_SHA256)"
   KNOTPLANE_CONTROL_IMAGE="$(manifest_value "$MANIFEST_FILE" KNOTPLANE_CONTROL_IMAGE)"
   KNOTPLANE_AGENT_IMAGE="$(manifest_value "$MANIFEST_FILE" KNOTPLANE_AGENT_IMAGE)"

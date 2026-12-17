@@ -60,6 +60,26 @@ try {
     ].join("\n"),
   );
 
+  const archive = resolve(output, "releases", version, "images.env");
+  const stable = resolve(output, "releases", "images.env");
+  const original = await readFile(stable, "utf8");
+  assert.equal(await readFile(archive, "utf8"), original);
+  const republish = spawnSync(process.execPath, invocation, { encoding: "utf8" });
+  assert.equal(republish.status, 0, republish.stderr);
+  const nextArgs = [...invocation];
+  const nextVersion = "v99.99.99";
+  nextArgs[nextArgs.indexOf("--version") + 1] = nextVersion;
+  const next = spawnSync(process.execPath, nextArgs, { encoding: "utf8" });
+  assert.equal(next.status, 0, next.stderr);
+  assert.equal(await readFile(archive, "utf8"), original);
+  assert.match(await readFile(stable, "utf8"), /KNOTPLANE_VERSION=v99.99.99/);
+  const changedArgs = [...invocation];
+  changedArgs[changedArgs.indexOf("--control-image") + 1] = "ghcr.io/knotplane/control@sha256:" + "f".repeat(64);
+  const changed = spawnSync(process.execPath, changedArgs, { encoding: "utf8" });
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /already published version manifest/);
+  assert.equal(await readFile(archive, "utf8"), original);
+
   const mutableTag = spawnSync(process.execPath, [
     script,
     "--installer-dir", installer,
