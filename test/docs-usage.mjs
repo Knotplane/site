@@ -39,6 +39,9 @@ assert.match(page, /docs-nav-scroll/);
 assert.match(html, /aria-label="ドキュメント目次"/);
 assert.match(html, /KNOTPLANE \/ GUIDE/);
 
+assert.match(html, /id="vm-hosts"/, "the VM installation guide must be visible");
+assert.ok(html.includes("https://github.com/Knotplane/installer/tree/main/vm"), "the VM guide must link to the supported provisioning scripts");
+
 const navigation = html.match(/<nav class="docs-nav-scroll">([\s\S]*?)<\/nav>/)?.[1];
 assert.ok(navigation, "the built page must contain the grouped navigation");
 const navigationIds = [...navigation.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id);
