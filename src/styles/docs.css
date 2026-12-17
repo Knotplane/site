@@ -31,6 +31,7 @@
 .doc-section p { margin: 0 0 18px; }
 .doc-section ol { padding-left: 22px; margin: 24px 0; }
 code { color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .83em; }
+.doc-section :not(pre) > code { overflow-wrap: anywhere; }
 pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); border-radius: 6px; margin: 24px 0; overflow-x: auto; padding: 18px 20px; }
 pre code { color: var(--accent); line-height: 1.75; white-space: pre; }
 .callout { background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 6px; color: var(--muted); line-height: 1.75; margin-top: 26px; padding: 16px 18px; }
