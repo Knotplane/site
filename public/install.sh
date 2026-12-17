@@ -131,11 +131,12 @@ choose_network_mode() {
   if [[ $NETWORK_MODE == auto ]]; then
     if PUBLIC_IP=$(detect_direct_public_ipv4); then NETWORK_MODE="public"; else NETWORK_MODE="local"; fi
   fi
+  return 0
 }
 
 adopt_resume_network_mode() {
   local configured_ip
-  (( RESUME )) || return
+  (( RESUME )) || return 0
   configured_ip=$(awk -F= '$1 == "KNOTPLANE_ADMIN_IP" { if (++seen > 1) exit 2; print $2 } END { exit seen > 1 ? 2 : 0 }' "$HOST_ENV") \
     || fail "incomplete installation has an invalid public admin setting"
   if [[ -n $configured_ip ]]; then
@@ -149,6 +150,7 @@ adopt_resume_network_mode() {
     (( PUBLIC_IP_SPECIFIED == 0 )) || fail "cannot resume a local-only installation with --public-ip"
     NETWORK_MODE="local"; PUBLIC_IP=""
   fi
+  return 0
 }
 
 manifest_value() {
