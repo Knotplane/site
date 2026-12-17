@@ -84,6 +84,17 @@ npm run cf:deploy
 
 `public/_headers` は `/install.sh`、各release manifest、`knotplane-host`、Compose定義を `text/plain; charset=utf-8` と `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` で配信します。インストーラーの検証済み完成物だけを `public/install.sh` に配置してください。
 
+## インストーラーだけを更新する
+
+`/install.sh` は `installer/main` の生ファイルを参照せず、このサイトの検証済みコピーを返します。インストーラーだけを更新するときは、CI が通ったコミットの完全な SHA を指定し、公開候補を生成します。
+
+```bash
+git -C ../installer fetch origin main
+node scripts/promote-installer.mjs ../installer <確認済みのコミットSHA>
+```
+
+この手順は現在の `releases/images.env` に記載したホストコマンドと、指定コミットのホストコマンドが一致する場合のみ、配布スクリプトを書き換えます。異なる場合は下の GHCR リリース手順でセットとして更新してください。候補をテストしてからサイトをビルド・公開し、公開 URL の SHA-256 をコンソールの出力と比較してください。
+
 ## GHCRイメージの配布ファイルを生成する
 
 通常のリリースは、GitHub Container Registryに公開済みのControl、Agent、media-workerを使います。manifestには可変のタグではなく各イメージの`sha256` digestを書き込み、VPSはその完成品をpullするだけです。VPS上でKnotplane本体をビルドしません。
