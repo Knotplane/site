@@ -17,6 +17,57 @@ npm run dev
 
 `npm run test:build-dependencies` は、静的生成時に使うSVG最適化とCSSセレクタ解析の互換性を確認します。`css-what` は今回の監査指摘に対応するため、SVGOの依存範囲で `8.1.0` に固定しています。
 
+## VPSへインストールする
+
+Knotplane はApache-2.0で公開しています。Ubuntu 24.04（AMD64 / ARM64）のVPSに導入する前に、公式installerの内容を取得して確認してください。ネットワークから取得したスクリプトを直接rootへ渡さないでください。
+
+```bash
+curl --fail --show-error --location --proto '=https' --tlsv1.2 \
+  https://knotplane.tah5882.dev/install.sh \
+  --output /tmp/knotplane-install.sh
+less /tmp/knotplane-install.sh
+sudo bash /tmp/knotplane-install.sh
+```
+
+導入後はローカルへSSHトンネルを作り、セットアップトークンを取得します。インストーラーのソース・検証手順は[GitHubのinstaller](https://github.com/Knotplane/installer)、更新・ロールバックなどの手順は[host operations](https://github.com/Knotplane/installer/blob/main/OPERATIONS.md)を参照してください。
+
+内容を確認済みで、そのまま実行する判断をした新規Ubuntu 24.04 VPSでは、短縮形も利用できます。
+
+```bash
+curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash
+```
+
+短縮形より、上のダウンロードして内容を確認する手順を推奨します。
+
+## Cloudflare へ公開する
+
+このサイトはサーバー実装を持たない Astro の静的サイトです。Cloudflare CLI (`cf`) は `dist/` を assets-only Worker 用の Build Output に変換し、その同一成果物を公開します。Worker 名と唯一の公開ドメインは [`cloudflare.config.ts`](./cloudflare.config.ts) に固定してあり、アカウント ID、ゾーン ID、認証情報はリポジトリに含めません。
+
+```bash
+npm run cf:build
+npm run cf:deploy:dry-run
+npm run cf:deploy
+```
+
+`cf:build` は `.cloudflare/output/v1/` を生成し、`cf:deploy` は `--prebuilt` でその成果物だけを公開します。`--dry-run` はビルド済みアセットと設定を検証するだけで、アップロードやドメイン変更を行いません。
+
+`public/_headers` は `/install.sh`、`/releases/stable.env`、各リリースの `knotplane-host` を `text/plain; charset=utf-8` と `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` で配信します。インストーラーの検証済み完成物だけを `public/install.sh` に配置してください。
+
+## リリース配布ファイルを生成する
+
+公開前に、Coreの固定コミットから作成したアーカイブを確認し、siteの隣にcheckoutした `installer` から配布物を生成します。スクリプトはNode.js標準機能だけを使い、アーカイブのSHA-256とtarのrootディレクトリ（`core-<commit>/`）が引数のcommitと一致しない場合は何も公開先へ書き込みません。
+
+```bash
+node scripts/publish-release.mjs \
+  --installer-dir ../installer \
+  --core-ref 75f72623873567eadf525099f6b7c2a7ed0f9538 \
+  --core-archive /absolute/path/to/core-release.tgz \
+  --core-sha256 8297b50bda85003aa58091ca25f5f1807cef2430fca8e0a4f2112f47ca4368df \
+  --output-dir /absolute/path/to/site-public
+```
+
+出力先には `install.sh`、厳密に5キーの `releases/stable.env`、およびSHA-256アドレス付きの `releases/<host-sha256>/knotplane-host` が生成されます。確認後にだけ `--output-dir` をこのリポジトリの `public` に指定してください。生成するmanifestは固定Coreコミットの `https://codeload.github.com/Knotplane/core/tar.gz/<commit>` を参照し、host commandのURLは `https://knotplane.tah5882.dev/releases/<host-sha256>/knotplane-host` です。
+
 ## 構成
 
 - `src/pages/index.astro` はトップページ
@@ -25,7 +76,9 @@ npm run dev
 - `src/components/` は共有UI
 - `src/styles/` は共有・ページ別スタイル
 - `public/mark.svg` は Knotplane のマーク
+- `public/_headers` はインストーラーを安全なレスポンスヘッダーで配信する設定
+- `cloudflare.config.ts` は Cloudflare の Worker 名・カスタムドメイン設定
 
-`/` と `/docs/` を静的ページとして生成します。ホスティング側でSPAフォールバックは不要です。
+`/` と `/docs/` を静的ページとして生成します。ホスティング側でSPAフォールバックは不要です。公開先は `https://knotplane.tah5882.dev` を想定し、インストーラーの完成物は公開時に `public/install.sh` として配置します。インストーラーのソースとテストは別の `Knotplane/installer` リポジトリで管理します。
 
 製品の実装仕様は [core の docs](https://github.com/Knotplane/core/tree/main/docs) と [SDK README](https://github.com/Knotplane/sdk/blob/main/README.md) を正とします。公開サイトに載せる内容は、実装の変更に合わせてここへ追加します。

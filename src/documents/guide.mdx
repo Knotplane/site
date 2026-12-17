@@ -1,11 +1,55 @@
 <section className="docs-hero">
   <p className="eyebrow">KNOTPLANE / GUIDE</p>
   <h2>Knotplaneを始める</h2>
-  <p>このガイドでは、単一のDockerホストでKnotplaneを起動し、サービスを接続してデプロイするまでを説明します。変更はChangeとして確認してから適用できます。</p>
+  <p>このガイドでは、単一のDockerホストでKnotplaneを起動し、サービスを接続してデプロイするまでを説明します。変更はChangeとして確認してから適用できます。公式の導入URLは <code>https://knotplane.tah5882.dev</code> です。</p>
+</section>
+
+<section className="doc-section" id="install">
+  <div className="section-heading"><span>01</span><h3>VPSへインストール</h3></div>
+
+  公式インストーラーはApache-2.0で公開しており、Ubuntu 24.04のAMD64またはARM64 VPSを対象にします。DockerがなければDocker公式のAPTリポジトリから導入し、Knotplaneを <code>/opt/knotplane</code> に配置します。初回は固定した公開済みのCoreソースを確認してからVPS上でイメージをビルドします。公開済みイメージだけを取得する導入方法も、安定版リリース後に利用できます。
+
+  内容を確認済みで、新規Ubuntu 24.04 VPSへ短縮形を実行する判断をした場合は、次の一行で導入できます。
+
+  ~~~sh
+  curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash
+  ~~~
+
+  root権限で実行する前に、ダウンロードして内容を確認する方法を推奨します。
+
+  ~~~sh
+  curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
+  less /tmp/knotplane-install.sh
+  sudo bash /tmp/knotplane-install.sh
+  ~~~
+
+  ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> で確認できます。
+
+  インストーラーはDockerの状態、CPUアーキテクチャ、空き容量、必要なポート、既存のKnotplaneデータを確認します。既存の <code>/opt/knotplane</code> やDocker Volumeを上書きせず、再実行も安全に完了または停止するようにします。
+
+  <div className="callout"><strong>Docker socketの権限</strong><br />KnotplaneのAgentは、利用者のアプリやDatabaseコンテナを作成するためDocker socketへ接続します。専用のVPSまたは適切に隔離したDocker daemonで運用してください。</div>
 </section>
 
 <section className="doc-section" id="quickstart">
-  <div className="section-heading"><span>01</span><h3>最初の起動</h3></div>
+  <div className="section-heading"><span>02</span><h3>最初の起動</h3></div>
+
+  インストーラーが終わると、管理画面と公開用ingressはVPSのloopbackにだけ待ち受けます。SSHトンネルを作って、手元のブラウザから安全に初期設定します。
+
+  ~~~sh
+  ssh -L 4310:127.0.0.1:4310 YOUR_USER@YOUR_VPS
+  ~~~
+
+  次に手元のブラウザで <code>http://localhost:4310</code> を開きます。VPS上で次のコマンドを使い、一回限りのセットアップトークンを取得します。
+
+  ~~~sh
+  sudo knotplane-host setup-token
+  ~~~
+
+  表示されたトークンで最初のownerパスワードを登録します。トークンとパスワードは、シェル履歴やリポジトリへ保存しないでください。
+
+  <p>導入後の基本操作は <code>knotplane-host status</code>、<code>knotplane-host doctor</code>、<code>knotplane-host rollback</code> です。更新時は <code>sudo knotplane-host update --url https://codeload.github.com/Knotplane/core/tar.gz/COMMIT --sha256 SHA256 --release-id COMMIT</code> のように、固定URL・SHA-256・release IDの3つを必ず指定します。<code>knotplane-host</code> はアプリ用SDKの <code>knotplane</code> CLIとは別の、ホスト運用用コマンドです。完全な手順は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p>
+
+  以下は、インストーラーを使わずに開発用checkoutから直接起動する場合の手順です。
 
   まずKnotplaneの`core`リポジトリへアクセスできる状態にします。Docker DesktopまたはDocker Engineを起動し、`core`のディレクトリからControl Planeを立ち上げます。
 
@@ -35,7 +79,7 @@
 </section>
 
 <section className="doc-section" id="canvas">
-  <div className="section-heading"><span>02</span><h3>構成とPrivate Network</h3></div>
+  <div className="section-heading"><span>03</span><h3>構成とPrivate Network</h3></div>
 
   CanvasではFrontend、Backend、PostgreSQL、ValkeyなどをServiceまたはResourceとして配置します。Environmentごとに専用のPrivate Networkがあり、同じEnvironmentのサービスはサービス名でHTTP通信できます。
 
@@ -49,7 +93,7 @@
 </section>
 
 <section className="doc-section" id="github">
-  <div className="section-heading"><span>03</span><h3>GitHubからデプロイする</h3></div>
+  <div className="section-heading"><span>04</span><h3>GitHubからデプロイする</h3></div>
 
   初期設定のGitHub Appから、Knotplaneがデプロイしてよいリポジトリだけをインストールします。リポジトリとブランチを選び、Productionのpushデプロイと同一リポジトリのPR Previewを個別に有効化します。
 
@@ -61,7 +105,7 @@
 </section>
 
 <section className="doc-section" id="variables">
-  <div className="section-heading"><span>04</span><h3>共有変数</h3></div>
+  <div className="section-heading"><span>05</span><h3>共有変数</h3></div>
 
   Project、Environment、Serviceの順で値を解決します。画面・API・CLIが返すのは変数名とバージョンだけで、値は返しません。共有変数を変更しても、既存revisionには影響せず、次回のdeployまたはredeployで取り込まれます。
 
@@ -78,7 +122,7 @@
 </section>
 
 <section className="doc-section" id="rpc">
-  <div className="section-heading"><span>05</span><h3>Service Binding RPC</h3></div>
+  <div className="section-heading"><span>06</span><h3>Service Binding RPC</h3></div>
 
   RPCは同じEnvironmentの `web` または `bot` Serviceが公開した登録済みメソッドを呼び出すためのオプトイン機能です。任意のJavaScriptやURLを遠隔実行する仕組みではありません。
 
@@ -94,7 +138,7 @@
 </section>
 
 <section className="doc-section" id="recovery">
-  <div className="section-heading"><span>06</span><h3>確認と復旧</h3></div>
+  <div className="section-heading"><span>07</span><h3>確認と復旧</h3></div>
 
   まずControl、Agent、ingressの状態とログを確認します。管理対象Resourceやユーザーデータを手作業で削除せず、Composeのサービス単位で再起動してください。
 

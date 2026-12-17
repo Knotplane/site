@@ -1,6 +1,7 @@
 {
   "name": "knotplane-site",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -8,12 +9,17 @@
     "build": "astro build",
     "check": "astro check",
     "preview": "astro preview",
-    "test:build-dependencies": "node test/build-dependencies.mjs"
+    "cf:build": "cf build",
+    "cf:deploy": "cf deploy --prebuilt",
+    "cf:deploy:dry-run": "cf deploy --prebuilt --dry-run",
+    "test:build-dependencies": "node test/build-dependencies.mjs",
+    "test:publish-release": "node test/publish-release.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/mdx": "^8.2.0",
     "astro": "^7.5.2",
+    "cf": "^1.1.0",
     "typescript": "^5.9.3"
   },
   "overrides": {
