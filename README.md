@@ -95,6 +95,12 @@ node scripts/promote-installer.mjs ../installer <確認済みのコミットSHA>
 
 この手順は現在の `releases/images.env` に記載したホストコマンドと、指定コミットのホストコマンドが一致する場合のみ、配布スクリプトを書き換えます。異なる場合は下の GHCR リリース手順でセットとして更新してください。候補をテストしてからサイトをビルド・公開し、公開 URL の SHA-256 をコンソールの出力と比較してください。
 
+### 公開済みの最新版への自動追従
+
+`Knotplane/installer` で、このリポジトリとは別のインストーラー用に `vX.Y.Z` の GitHub Release を公開します。タグは `main` 上で `Test installer` が通ったコミットを指すようにしてください。ドラフト・プレリリース・過去版は配布しません。
+
+[Follow stable installer releases](https://github.com/Knotplane/site/actions/workflows/follow-installer-releases.yml) が定期的に確認し、Docker イメージの manifest と互換性がある場合だけ、元コミットと SHA-256 を記録してサイトの `main` を更新します。Cloudflare Workers Builds がそのコミットをデプロイします。今すぐ確認したい場合は Actions から手動実行できます。スクリプト本文は利用者のインストール時に GitHub から取り直さず、Cloudflare の静的配布のままです。
+
 ## GHCRイメージの配布ファイルを生成する
 
 通常のリリースは、GitHub Container Registryに公開済みのControl、Agent、media-workerを使います。manifestには可変のタグではなく各イメージの`sha256` digestを書き込み、VPSはその完成品をpullするだけです。VPS上でKnotplane本体をビルドしません。
