@@ -1,0 +1,134 @@
+<section className="doc-section" id="github">
+  <div className="section-heading"><span>06</span><h3>GitHubから継続してデプロイする</h3></div>
+
+  <p>GitHub連携は、サービスを作って動作を確かめた後に設定します。Knotplaneは選んだブランチを固定したcommitに解決してビルドします。自動デプロイとPR Previewは別々に有効化できます。</p>
+
+  <h4>GitHub Appを一度だけ接続する</h4>
+
+  <ol>
+    <li>管理画面のアカウントメニューから <strong>GitHub App</strong> を開きます。</li>
+    <li><strong>GitHub Appを作成して接続</strong> を選ぶ場合は、GitHubでインストール先のアカウントまたはOrganizationとリポジトリを選びます。既存Appを使う場合は、App ID、RSA秘密鍵PEM、Webhook secret、Knotplane管理画面の公開HTTPS URLを入力します。</li>
+    <li>既存Appでは、GitHub AppのWebhook URLを <code>{`https://control.example.com/api/v1/webhooks/github-app`}</code> にし、<code>push</code> と <code>pull_request</code> を有効にします。Webhook secretは24文字以上のランダム値を使い、Repository contents、Pull requests、Metadataの読み取り権限を付けます。</li>
+  </ol>
+
+  <p>GitHubから到達できるHTTPSの管理画面URLが必要です。<code>localhost</code>やSSHトンネルのURLのままではWebhookを受け取れません。Appには、接続したいリポジトリだけをインストールしてください。秘密鍵、installation token、Webhook secretがサービスコンテナへ渡ることはありません。Appを切断するとApp経由で作った接続だけが外れます。AppそのものとGitHub側のインストールは削除されず、手動WebhookのGit連携も引き続き使えます。</p>
+
+  <h4>リポジトリをサービスへ結び付ける</h4>
+
+  <ol>
+    <li>Canvasで対象のServiceを選び、右側の <strong>GitHub連携を設定</strong> を開きます。新規なら <strong>＋ 作成</strong> の <strong>GitHub repository</strong> から始められます。</li>
+    <li>Appにインストール済みのリポジトリとBranchを選びます。新規ImportではWeb serviceはport 3000、自動デプロイ、PR Previewが初期値です。実際のアプリの待受portに修正してください。</li>
+    <li><strong>mainへのpushで自動デプロイ</strong> と <strong>PRごとにPreviewを作成</strong> を必要に応じて選び、保存します。保護されたEnvironmentではChangeが作られるので、下部の未適用の変更で内容を確認して承認・適用します。</li>
+  </ol>
+
+  <p>サービスのGitタブにある <strong>監視するリポジトリ内パス</strong> は、モノレポの本番pushだけを絞り込みます。たとえば <code>apps/web</code>、<code>packages/ui</code>、<code>package-lock.json</code> を一行ずつ保存します。完全一致かその配下の変更でだけデプロイされます。空にして保存すると、すべてのpushを対象に戻ります。PR Previewの作成、更新、終了は監視パスの対象外です。</p>
+
+  <p>選んだBranchへ小さなcommitをpushし、Activityで新しいRevisionとbuild結果を確認します。反映されない場合は、Appのインストール先、WebhookのURLとイベント、Branch、ServiceのGitタブにある監視パスを順に確認してください。フォークからのPRと署名なしのイベントは取り込みません。</p>
+</section>
+
+<section className="doc-section" id="environments">
+  <div className="section-heading"><span>07</span><h3>Environmentを使い分ける</h3></div>
+
+  <p>Environmentは一つのProject内でアプリ構成を分ける単位です。EnvironmentごとにPrivate NetworkとResourceが分かれます。画面上部のEnvironment名を選んで切り替え、右端の <strong>＋</strong> から追加します。名前は小文字の英数字とハイフンで付けます。</p>
+
+  <h4>stagingを作り、productionへ構成を送る</h4>
+
+  <ol>
+    <li>productionを選び、Environmentの <strong>＋</strong> から <code>staging</code> を作成します。productionまたは <code>prod</code> は既定で保護され、保護を選んだEnvironmentも承認なしには変更されません。</li>
+    <li>stagingでService、Resource、Bindingを作り、動作を確認します。</li>
+    <li>productionを選び、上部の <strong>Sync</strong> を開きます。コピー元にstagingを選び、すべて、または送るServiceとResourceだけを選択して <strong>変更を作成</strong> を押します。</li>
+    <li>未適用の変更で差分を確認し、productionでは承認して適用します。同期は新しいデプロイ構成を作る操作です。</li>
+  </ol>
+
+  <p>同期で送られるのは構成とBindingです。変数の値、Secret、アプリのデータ、custom domainはコピーされません。選択したServiceが使うResourceや接続先も、送る側で一緒に選ぶか、互換性のある対象が先に必要です。失敗したときは、ActivityのChange詳細から不足している依存を確認します。</p>
+
+  <h4>短期間のPreviewを作る</h4>
+
+  <p>画面上部の <strong>Preview</strong> で元Environment、名前、期限を指定すると、一時EnvironmentとChangeが作られます。GitHub連携でPreviewを有効にした場合も、同じリポジトリのPRごとに一時Environmentが作られます。Environmentタブの <strong>×</strong> で閉じられ、期限後も閉じます。</p>
+
+  <p>Previewは元Environmentの構成を複製しますが、変数の値、Secret、Resourceのデータ、custom domainは持ち込みません。Previewでログインや決済、メール送信などを試す前に、そのPreview専用の安全な値を設定してください。URLが作られるのはWeb serviceだけです。画面に表示されたPreview用のURLがある場合にだけ、そのURLで確認します。</p>
+</section>
+
+<section className="doc-section" id="variables">
+  <div className="section-heading"><span>08</span><h3>環境変数とSecretを安全に渡す</h3></div>
+
+  <p>値を複数のServiceで共有する場合は、画面上部の <strong>Vars</strong> を使います。<strong>プロジェクト</strong> は全Environmentの既定値、<strong>環境</strong> はそのEnvironmentだけの上書きです。Serviceの <strong>設定</strong> にある <strong>環境変数</strong> は、そのServiceだけの最終上書きです。解決順は Project → Environment → Service です。</p>
+
+  <ol>
+    <li><strong>Vars</strong> を開き、対象をプロジェクトまたは環境から選びます。</li>
+    <li><strong>変数名</strong>と値を入力して <strong>変更を保存</strong> を押します。名前は大文字、数字、<code>_</code> を使います。値は保存後に再表示されず、画面や通常のstate出力には名前だけが出ます。</li>
+    <li>既存のServiceを <strong>再デプロイ</strong>するか、次の通常デプロイに含めます。変更は実行中のRevisionへ自動では入りません。</li>
+  </ol>
+
+  <p>Service固有の値はServiceの <strong>設定</strong>で <code>KEY=value</code> を一行ずつ入力します。既存値は安全のため表示されません。更新する場合だけ <strong>入力した値でサービス変数を置き換える</strong> を選びます。削除は <strong>このサービス固有の変数をすべて削除する</strong> を明示して行います。</p>
+
+  <p>API token、DB外部接続情報などのSecretもここへ入力できます。リポジトリ、Dockerfile、CLI引数、スクリーンショットには入れません。<code>KNOTPLANE_BINDINGS</code> と <code>KNOTPLANE_RPC</code> は予約済みです。PreviewはProjectと元Environmentの共有値を継承しないため、必要な値をPreview自身へ設定します。</p>
+
+  <p>アプリ側で値の存在だけを検査し、値そのものをログへ出さないでください。変更後に古い値のままなら、対象Environmentとスコープを確認してから、新しいRevisionがRunningになったかをActivityで確認します。</p>
+</section>
+
+<section className="doc-section" id="network">
+  <div className="section-heading"><span>09</span><h3>通信と公開URLを設定する</h3></div>
+
+  <h4>同じEnvironment内の通信</h4>
+
+  <p>同じEnvironmentのWeb serviceは、Canvasで線を引かなくても互いに名前で到達できます。たとえば <code>backend</code> がport 3000なら、同じEnvironment内から <code>{`http://backend.knotplane.internal:3000`}</code> を使えます。Environmentをまたぐ通信や、Bot/JobへのHTTP公開はできません。</p>
+
+  <p>接続をコードへ明示して渡すときは、Serviceを選び <strong>Bindingを追加</strong> を押し、接続先を選びます。Web service同士なら <strong>リンク</strong>として <code>BACKEND</code> のような環境変数に内部URLを注入できます。PostgreSQLやValkeyなら <strong>Resource Binding</strong>として接続URLと資格情報を渡せます。どちらもネットワーク権限を増やす操作ではありません。Canvasの線は片方向の通信を表すものでもありません。より詳しい生成SDKとRPCは <a href="#bindings">Binding</a> を参照してください。</p>
+
+  <h4>独自ドメインでWeb serviceを公開する</h4>
+
+  <ol>
+    <li>CanvasでWeb serviceを作成または <strong>設定</strong> を開き、アプリが待ち受ける <strong>Port</strong> と <strong>Domains</strong> に <code>app.example.com</code> を入力して保存します。BotとJobにはPortやDomainを設定できません。</li>
+  </ol>
+
+  <p>公式インストーラーでアプリを公開する場合は、<code>/etc/knotplane/host.env</code>の既定値を変えず、VPS上でHTTPS通信を受け付けるリバースプロキシを使います。これは<code>127.0.0.1:8443</code>へだけ接続し、管理画面の<code>4310</code>を外部へ公開しません。</p>
+
+  <ol>
+    <li>公開DNSの<code>app.example.com</code>をVPSの公開IPへ向けます。</li>
+    <li>VPSのリバースプロキシで<code>app.example.com:443</code>の公開TLS証明書を設定し、転送先を<code>{`https://127.0.0.1:8443`}</code>にします。</li>
+    <li>リバースプロキシはクライアントから受けた<code>Host: app.example.com</code>を保持し、転送先TLSのSNIも<code>app.example.com</code>にします。転送先の証明書を検証するなら、その証明書を発行したCAをリバースプロキシの信頼する証明書の一覧へ設定します。</li>
+    <li>外部ネットワークから<code>{`https://app.example.com`}</code>を開き、期待するServiceの応答と公開証明書の有効なチェーンを確認します。</li>
+  </ol>
+
+  <p>KnotplaneはHTTPS側でhostnameによりServiceを選びます。VPSの<code>8080</code>へ80番を転送してもWebサービスのルートにはなりません。管理画面をSSHトンネルのままにしてアプリだけを公開する運用では、WebAuthnの設定変更は不要です。GitHub Appを使う場合だけは、管理画面自体をGitHubから届く同一の公開HTTPS originで開けるようにし、そのoriginに合わせてWebAuthn originとRP IDを設定します。</p>
+
+  <p>source checkoutを運用する場合は、DNSをこのhostへ向け、TCP 80と443を許可し、<code>KNOTPLANE_ROUTE_BIND=0.0.0.0</code> と <code>KNOTPLANE_ACME_EMAIL</code> を指定してから、checkoutの <code>core</code> ディレクトリでACME overrideを起動できます。</p>
+
+  ```sh
+  cd /path/to/core
+  KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
+    docker compose -f compose.yaml -f compose.acme.yaml up --build -d
+  ```
+
+  <p>これはsource checkout用の手順です。インストーラー導入先で、このコマンドを任意のディレクトリから実行しないでください。DNS反映後はVPSの外部ネットワークから <code>{`https://app.example.com`}</code> を開き、期待する応答と有効な証明書チェーンを確認します。</p>
+
+  <h4>公開ルートを制限する</h4>
+
+  <p>たとえば管理画面の <strong>運用</strong> から <strong>Route</strong> を開き、先に対象Serviceの <strong>レート制限</strong> を <code>api-100-per-minute</code>、100回、60秒、IPで作ります。次に <strong>アクセス制御</strong> の <strong>ルートを追加</strong> でそのService、パス <code>/api</code>、公開範囲 <strong>公開</strong>、作成した制限を選んで保存します。member限定にすると、信頼するログインまたはSSOで短命tokenを配る仕組みも必要です。</p>
+
+  <p>Route Access policyを有効にしたServiceは通常のingressへ直接は戻りません。scale-to-zeroとRoute Accessは同じServiceで併用できないため、切替前にActivityの状態を確認してください。</p>
+</section>
+
+<section className="doc-section" id="resources">
+  <div className="section-heading"><span>10</span><h3>データベース、キャッシュ、永続ファイルを使う</h3></div>
+
+  <h4>PostgreSQLまたはValkeyをServiceへ渡す</h4>
+
+  <ol>
+    <li>Canvasの <strong>＋ 作成</strong> から <strong>PostgreSQL</strong> または <strong>Redis互換（Valkey）</strong> を選び、名前を付けます。MySQLとMariaDBも同じ画面から追加できます。PostgreSQLのPgBouncerは作成時にだけ選べます。</li>
+    <li>Serviceを選んで <strong>Bindingを追加</strong> を押し、Resourceを選びます。アプリが読む名前として <code>DATABASE_URL</code> または <code>CACHE_URL</code> などを指定し、下書きに追加します。</li>
+    <li>Canvas下部の <strong>未適用の変更</strong> でBindingを確認して適用します。保護されたEnvironmentでは承認後に適用します。</li>
+    <li>Serviceを再デプロイし、アプリのhealth endpointなどで接続を確認します。URLとパスワードをブラウザ、ログ、設定ファイルへ出力しないでください。</li>
+  </ol>
+
+  <p>ResourceはEnvironment専用で、外部のhost portを公開しません。Resourceを別Environmentへ同期してもデータは移りません。PostgreSQLの論理バックアップと別Environmentへの復元、Service Volumeのバックアップは <a href="#recovery">バックアップと復旧</a> を使います。</p>
+
+  <h4>Serviceの永続Volume</h4>
+
+  <p>アップロードなどService自身のファイルが必要なら、Serviceの <strong>設定</strong>にある <strong>永続Volume</strong> で <strong>＋ 追加</strong> を選びます。たとえば名前を <code>uploads</code>、Mount pathを <code>/data/uploads</code> にして保存します。これはService専用の名前付きVolumeで、再デプロイ後も残ります。</p>
+
+  <p>host path、匿名Volume、<code>/</code>へのmount、名前やmount pathの重複は使えません。宣言を外すと将来のRevisionからは切り離されますが、データ削除にはなりません。ResourceやVolumeを削除する前にバックアップと復元手順を確認してください。</p>
+
+  <div className="callout"><strong>最初の確認</strong><br />ResourceとBindingを適用後、Serviceを選んで状態がRunningになったこと、ログに認証情報を含まないこと、アプリのhealth endpointが成功することを順に確認します。接続に失敗した場合は、同じEnvironmentか、Bindingの別名とアプリが読む変数名が一致しているかを確認してください。</div>
+</section>

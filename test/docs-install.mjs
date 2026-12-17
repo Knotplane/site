@@ -14,7 +14,7 @@ assert.match(guide, /sudo knotplane-host setup-token/);
 assert.match(guide, /href="http:\/\/localhost:4310"/);
 assert.match(guide, /sudo knotplane-host update/);
 assert.match(guide, /data-copy-command="curl -fsSL https:\/\/knotplane\.tah5882\.dev\/install\.sh \| sudo bash"/);
-assert.match(guide, /&#45;&#45;fail/);
+assert.match(guide, /curl --fail --show-error --location/);
 assert.match(guide, /管理者パスワードを設定する/);
 assert.doesNotMatch(guide, /別のターミナルでVPSへSSH接続する/);
 assert.match(guide, /同じターミナルでインストールする/);

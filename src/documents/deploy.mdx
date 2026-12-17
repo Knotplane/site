@@ -1,0 +1,83 @@
+<section className="doc-section" id="canvas">
+  <div className="section-heading"><span>03</span><h3>最初のアプリを動かす</h3></div>
+
+  インストールの案内で管理者トークンと12文字以上のパスワードを入力し「はじめる」を押すと、Canvasへ移動します。ここでGitHub Appを接続する必要はありません。Knotplaneでは、<strong>Project</strong>がアプリ全体、<strong>Environment</strong>が本番や検証用の独立した実行場所です。空のCanvasでは「最初のサービスを置く」と表示されます。上部の「プロジェクトを追加」から名前を入れ、続けて「環境を追加」で<code>production</code>を作成してください。<code>production</code>と<code>prod</code>は常に保護された環境として扱われ、変更を実行する前に確認できます。
+
+  <h4>動作確認用のWebサービスを作る</h4>
+
+  Canvas中央の「＋ 作成」から「Docker image」を選び、次の値を入力します。これはKnotplaneに同梱されているカタログのNginx Webサービスと同じ、外部のデータを持たない確認用構成です。
+
+  <table>
+    <thead><tr><th>項目</th><th>入力値</th></tr></thead>
+    <tbody>
+      <tr><td>名前</td><td><code>demo</code></td></tr>
+      <tr><td>種類</td><td><code>Web / API</code></td></tr>
+      <tr><td>Docker image</td><td><code>nginx:1.27-alpine</code></td></tr>
+      <tr><td>Port</td><td><code>80</code></td></tr>
+      <tr><td>Domains</td><td><code>demo.localhost</code></td></tr>
+    </tbody>
+  </table>
+
+  「デプロイ」を押します。保護された環境では画面下の「未適用の変更」に計画が現れます。「承認」、続けて「適用」を押してください。非保護環境ではすぐ適用が始まります。ノードが<code>running</code>になり、右側のサービスを選んだとき「公開URL」に<code>demo.localhost</code>が表示されれば、サービスの起動まで完了です。失敗したときは、同じ画面の「ログ」でビルドまたは起動のメッセージを確認します。
+
+  <h4>VPS上で公開経路を確かめる</h4>
+
+  インストール直後のingressはVPS自身の<code>127.0.0.1:8443</code>でHTTPSを待ち受けます。Webサービスの公開ルートはHTTPS側だけです。VPSのSSHターミナルで次を実行してください。<code>{`--resolve`}</code>が<code>demo.localhost</code>をVPSのloopbackへ向けるため、実際のDomainとHost headerで確認できます。<code>-k</code>は、ローカル確認用のTLS証明書を検証しない指定です。
+
+  ```sh
+  curl -k --resolve demo.localhost:8443:127.0.0.1 \
+    https://demo.localhost:8443/
+  ```
+
+  <code>Welcome to nginx!</code>を含むHTMLが返れば、<code>demo.localhost</code>というhostnameからingressを通ってコンテナまで到達しています。Portを開いただけではアプリは選ばれません。Domainと一致するhostnameが必要です。PCのブラウザからHTTPSを確認する場合は、管理画面用の最初のSSH接続を開いたまま、別のローカルターミナルでHTTPS ingressだけを転送します。<code>ubuntu</code>と<code>203.0.113.10</code>は、SSHユーザー名とVPSのIPアドレスへ置き換えてください。
+
+  ```sh
+  ssh -L 8443:127.0.0.1:8443 ubuntu@203.0.113.10
+  ```
+
+  その後、PCで <a className="local-link" href="https://demo.localhost:8443">https://demo.localhost:8443</a> を開きます。証明書の警告はこのローカル確認で想定されます。インターネットへアプリを公開する前に、DNS、TLS、ファイアウォールを設定してください。
+
+  <h4>Canvasで構成を育てる</h4>
+
+  「＋ 作成」ではDocker imageのほか、GitHub repository、PostgreSQL、Valkey、MySQL、MariaDBを追加できます。WebサービスはPortとDomainsを持ち、外部HTTPを受けます。Bot / Workerは常時動く内部処理向けで公開Domainを持ちません。Jobは一度だけ実行し、再実行には設定を変えて新しいRevisionを作ります。
+
+  画面の作成メニューは、テンプレート選択ではなくソースとResourceを選ぶ形式です。Platform画面の「Template」は、サービスとResourceのJSON構成を雛形として保存する機能です。現在の画面には、カタログから選んだテンプレートをそのままCanvasへ適用する操作はありません。最初のサービスはこの章のDocker imageまたはGitHub repositoryから作り、テンプレートは構成JSONを管理する用途として使ってください。
+
+  サービスとDBやキャッシュを結ぶには、サービスを選んで「Bindingを追加」を押し、接続先とアプリが読む環境変数名を選びます。接続URLと認証情報は表示されず、実行時にだけ渡されます。サービス同士は同じEnvironmentなら、たとえば<code>{`http://backend.knotplane.internal:3000`}</code>で直接通信できます。URLも環境変数で渡したい場合にはService Bindingを使います。詳しくは<a href="#network">Private NetworkとBinding</a>、<a href="#resources">データベースと永続データ</a>、<a href="#variables">変数と秘密情報</a>を参照してください。
+</section>
+
+<section className="doc-section" id="deploy">
+  <div className="section-heading"><span>04</span><h3>ソースを選んでデプロイする</h3></div>
+
+  <h4>Docker imageから起動する</h4>
+
+  すでにコンテナイメージがある場合は「Docker image」を選びます。Webサービスでは、アプリがコンテナ内で待ち受けるPortと、受け付けるDomainsを指定します。アプリは<code>0.0.0.0</code>で待ち受けてください。<code>localhost</code>だけで待ち受けるとingressから到達できません。CPUとMemory MBは必要なときだけ設定し、環境変数は<code>KEY=value</code>を1行ずつ入力して「入力した値でサービス変数を置き換える」を選びます。保存後、値そのものは画面に再表示されません。
+
+  <h4>GitHub repositoryからビルドする</h4>
+
+  「＋ 作成」から「GitHub repository」を選ぶと、接続済みのGitHub Appで許可されたリポジトリを選び、サービスを作成できます。初回CanvasにGitHubの登録画面は出ません。GitHubを後で使うなら、この画面で「GitHub Appを接続」を選びます。今は使わない場合はダイアログを閉じてDocker imageを選んでください。サービスの「Git」タブでは、選んだbranchへのpush自動デプロイ、同じリポジトリのPR Preview、monorepo用の「監視パス」を設定できます。Webhookを受けるには、Knotplaneの管理画面を外部から到達できるHTTPS URLで公開しておく必要があります。詳しい手順は<a href="#github">GitHubからデプロイする</a>を参照してください。
+
+  GitHubのソースは選んだBranchとSubdirectoryからビルドします。選択した場所に<code>Dockerfile</code>または<code>dockerfile</code>があればそれを使い、なければRailpackでビルドします。画面にはDockerfileのパス、build argument、build secretを入力する欄はありません。サービスの実行環境には、設定したサービス変数とBindingだけが渡されます。
+
+  <h4>変更を安全に適用する</h4>
+
+  保護されたEnvironmentでサービス、Resource、Bindingを追加・更新すると、まず「未適用の変更」に内容が出ます。対象、更新項目、失敗メッセージを確認してから「承認」と「適用」を実行します。「却下」または「破棄」は、実行前の計画を取り消します。部分的に失敗した計画には「再試行」が出ます。Bindingの編集は一度「確認して保存」で計画にします。
+
+  Serviceの「設定」からソース、Port、Domain、環境変数、pre-deploy command、Volume、制限を変更できます。pre-deploy commandはシェル文字列ではなく、<code>{`["npm", "run", "migrate"]`}</code>のような文字列配列です。失敗すると新しいデプロイへの切替前に止まります。Jobの実行コマンドも同じ形式です。
+</section>
+
+<section className="doc-section" id="revisions">
+  <div className="section-heading"><span>05</span><h3>日々の運用と戻し方</h3></div>
+
+  サービスを選ぶと、状態、ソース、変数名、公開URLを確認できます。「ログ」は直近のコンテナ出力を表示し、「Console」は実行中のWebまたはBotで一度だけコマンドを実行するためのowner向け機能です。環境変数や秘密情報を出力するコマンドは実行しないでください。
+
+  <h4>通常の操作</h4>
+
+  WebまたはBotでは「停止」がサービスの望ましい状態を停止にし、「起動」で戻します。「再起動」「ロールバック」ではChangeが作られ、保護環境では「承認」と「適用」の後に実行されます。「再デプロイ」は現在の設定で新しいRevisionを作り直す操作です。問題のないRevisionがある場合は「ロールバック」で直前のRevisionへ戻せます。Jobにはこれらの起動操作はありません。一度だけ実行されたJobを再実行するには「設定」を変更して新しいRevisionを作成します。データベースの内容、外部サービス、Volumeの中身はRevisionのロールバック対象ではありません。
+
+  永続Volumeはサービス専用で、再デプロイ後も残ります。設定からVolume宣言を外してもデータは削除されず、新しいRevisionではマウントされなくなります。PostgreSQL、MySQL、MariaDB、ValkeyのResourceも永続データを持つため、不要になったとしてもDocker上のデータを手作業で消さないでください。バックアップと復元の手順を確認してから作業します。
+
+  <h4>ホストの保守と復旧</h4>
+
+  Knotplane本体の更新、ホストreleaseへの復帰、診断、バックアップは、アプリの「ロールバック」とは別の操作です。実行するサブコマンドと前提は導入方式で異なるため、このページのコマンドを連続実行しないでください。<a href="#host">ホストの保守</a>で該当する手順を確認し、障害時は<a href="#recovery">運用と復旧</a>に従ってください。ホストのバックアップはControl Planeの状態を保存しますが、管理対象DBやキャッシュのデータまでは含みません。個別のResourceバックアップも作成してください。ホストをアンインストールしても、通常はKnotplaneの設定、named volume、管理対象アプリのデータを残します。データ消去を伴う操作は、復元できるバックアップを確認してから行ってください。
+</section>

@@ -2,32 +2,91 @@
 import Brand from "../../components/Brand.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Guide from "../../documents/guide.mdx";
+import Deploy from "../../documents/deploy.mdx";
+import Connect from "../../documents/connect.mdx";
+import Sdk from "../../documents/sdk.mdx";
+import Platform from "../../documents/platform.mdx";
+import Operations from "../../documents/operations.mdx";
 import "../../styles/docs.css";
 
-const sections = [
-  ["install", "VPSへインストール"],
-  ["quickstart", "最初の起動"],
-  ["canvas", "構成とPrivate Network"],
-  ["github", "GitHubデプロイ"],
-  ["variables", "共有変数"],
-  ["rpc", "Service Binding RPC"],
-  ["recovery", "確認と復旧"],
+const navigationGroups = [
+  {
+    label: "はじめる",
+    sections: [
+      ["install", "VPSへインストール"],
+      ["quickstart", "管理者を登録"],
+      ["canvas", "プロジェクトと最初のWeb"],
+      ["deploy", "ソースと変更を適用"],
+      ["revisions", "変更とリビジョン"],
+    ],
+  },
+  {
+    label: "接続・データ",
+    sections: [
+      ["github", "GitHubデプロイ"],
+      ["environments", "EnvironmentとPreview"],
+      ["variables", "変数とSecret"],
+      ["network", "Networkと公開"],
+      ["resources", "DatabaseとVolume"],
+    ],
+  },
+  {
+    label: "開発者向け",
+    sections: [
+      ["cli", "CLIと設定ファイル"],
+      ["bindings", "Bindingsと生成コード"],
+      ["rpc", "Service Binding RPC"],
+    ],
+  },
+  {
+    label: "Platform",
+    sections: [
+      ["groups", "Groupと権限"],
+      ["data", "データと自動化"],
+      ["runtime", "Runtime"],
+      ["extensions", "拡張サービス"],
+    ],
+  },
+  {
+    label: "運用",
+    sections: [
+      ["team", "チームと承認"],
+      ["operations", "監視と操作"],
+      ["recovery", "バックアップと復旧"],
+      ["host", "ホストの保守"],
+    ],
+  },
 ] as const;
 ---
 
-<BaseLayout title="Docs | Knotplane" description="Knotplaneの導入、サービス接続、GitHubデプロイ、共有変数、RPCのガイド。">
+<BaseLayout title="Docs | Knotplane" description="Knotplaneでアプリを構成、デプロイ、接続、運用するためのガイド。">
   <header class="docs-header">
     <Brand />
     <a class="back-link" href="/">ホームへ戻る <span aria-hidden="true">↗</span></a>
   </header>
   <div class="docs-shell">
-    <aside class="docs-nav" aria-label="ドキュメント目次">
+    <aside class="docs-nav" id="contents" aria-label="ドキュメント目次">
       <p class="eyebrow">DOCUMENTATION</p>
       <h1>使い方</h1>
-      <nav>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+      <nav class="docs-nav-scroll">
+        {navigationGroups.map(({ label, sections }) => (
+          <section class="docs-nav-group" aria-labelledby={`nav-${sections[0][0]}`}>
+            <h2 id={`nav-${sections[0][0]}`}>{label}</h2>
+            <ul>
+              {sections.map(([id, sectionLabel]) => <li><a href={`#${id}`}>{sectionLabel}</a></li>)}
+            </ul>
+          </section>
+        ))}
+      </nav>
     </aside>
     <main class="docs-main">
+      <a class="docs-back-to-contents" href="#contents">目次へ戻る</a>
       <Guide />
+      <Deploy />
+      <Connect />
+      <Sdk />
+      <Platform />
+      <Operations />
       <footer class="docs-footer"><a href="/">Knotplane</a></footer>
     </main>
   </div>

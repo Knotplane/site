@@ -1,22 +1,24 @@
 <section className="docs-hero">
   <p className="eyebrow">KNOTPLANE / GUIDE</p>
-  <h2>Knotplaneをインストールする</h2>
-  <p>新しいVPSへ入れて、あなたのPCのブラウザで管理者パスワードを設定するところまでを案内します。</p>
+  <h2>Knotplaneの使い方</h2>
+  <p>VPSの導入から、最初のWebサービス、GitHub連携、データ、日々の運用までを順にたどれます。すでに管理画面へログインできる場合は、<a href="#canvas">最初のアプリを作る</a>から始めてください。</p>
 </section>
 
 <section className="doc-section" id="install">
-  <div className="section-heading"><span>準備</span><h3>VPSへ接続する</h3></div>
+  <div className="section-heading"><span>01</span><h3>VPSへインストールする</h3></div>
 
   <p>新しく用意したUbuntu 24.04のAMD64またはARM64 VPSが必要です。<code>sudo</code>を使えるSSHユーザーで接続してください。KnotplaneはこのVPSのDockerを使ってアプリを動かすため、他の重要なDocker作業と混ぜない専用VPSがおすすめです。</p>
 
   <ol className="install-steps">
     <li><strong>自分のPCでVPSへ接続する</strong><p>PCのターミナルで実行します。<code>ubuntu</code>と<code>203.0.113.10</code>は、あなたのSSHユーザー名とVPSのIPアドレスに置き換えてください。このターミナルはVPSの操作にも使うので、最後まで開いたままにします。</p><pre><code>ssh -L 4310:127.0.0.1:4310 ubuntu@203.0.113.10</code></pre></li>
-    <li><strong>同じターミナルでインストールする</strong><p>SSH接続ができたら、VPSで次のコマンドを実行します。Dockerがなければ自動で導入され、公開済みのKnotplaneイメージを取得して起動します。</p><div className="command-card install-command"><div><span className="command-label">VPSで実行</span><pre><code>curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash</code></pre></div><button className="copy-command" type="button" data-copy-command="curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash">コピー</button><span className="copy-status" role="status" aria-live="polite"></span></div><p>完了すると、次に実行するコマンドが表示されます。</p></li>
+    <li><strong>同じターミナルでインストールする</strong><p>SSH接続ができたら、VPSで実行します。Dockerがなければ自動で導入され、公開済みのKnotplaneイメージを取得して起動します。</p><details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、VPS上でファイルとして取得して中身を確認できます。</p><pre><code>{`curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
+less /tmp/knotplane-install.sh
+sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details><div className="command-card install-command"><div><span className="command-label">VPSで実行</span><pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash`}</code></pre></div><button className="copy-command" type="button" data-copy-command="curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash">コピー</button><span className="copy-status" role="status" aria-live="polite"></span></div><p>完了すると、次に実行するコマンドが表示されます。</p></li>
   </ol>
 </section>
 
 <section className="doc-section" id="quickstart">
-  <div className="section-heading"><span>設定</span><h3>管理者パスワードを設定する</h3></div>
+  <div className="section-heading"><span>02</span><h3>管理者パスワードを設定する</h3></div>
 
   <ol className="install-steps install-steps-continued" start="3">
     <li><strong>セットアップトークンを表示する</strong><p>同じVPSのターミナルで実行します。</p><pre><code>sudo knotplane-host setup-token</code></pre><p>表示された文字列は一度だけ使うログイン用トークンです。ほかの人に送ったり、メモへ残したりしないでください。</p></li>
@@ -25,88 +27,11 @@
 
   <div className="success-card"><strong>ここまでできたら成功です</strong><p>PCのブラウザにKnotplaneの管理画面が開き、管理者パスワードでログインできます。管理画面はVPSへ直接公開されていません。SSH接続を開いている間だけ、あなたのPCから開けます。</p></div>
 
-  <details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、VPS上でファイルとして取得して中身を確認できます。</p><pre><code>curl &#45;&#45;fail &#45;&#45;show-error &#45;&#45;location &#45;&#45;proto '=https' &#45;&#45;tlsv1.2 https://knotplane.tah5882.dev/install.sh &#45;&#45;output /tmp/knotplane-install.sh
-less /tmp/knotplane-install.sh
-sudo bash /tmp/knotplane-install.sh</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details>
-
-  <details className="guide-details"><summary>導入後の操作と、以前のsource-releaseからの移行</summary><p>状態確認は <code>sudo knotplane-host status</code>、診断は <code>sudo knotplane-host doctor</code>、更新は <code>sudo knotplane-host update</code>、戻すときは <code>sudo knotplane-host rollback</code> です。このinstallerは新しいVPSへの導入用です。既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止します。</p><p>既存のsource-releaseを完成イメージ方式へ移行する場合は、<a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md#migrating-an-existing-source-installation">検証済みの移行手順</a>でhost commandを置き換えてから、<code>sudo knotplane-host update</code>を実行してください。詳しい操作は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p></details>
+  <details className="guide-details"><summary>導入後の操作と、以前のsource-releaseからの移行</summary><p>状態確認は <code>sudo knotplane-host status</code>、診断は <code>sudo knotplane-host doctor</code>、更新は <code>sudo knotplane-host update</code>、戻すときは <code>sudo knotplane-host rollback</code> です。このinstallerは新しいVPSへの導入用です。既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止します。</p><p>既存のsource-releaseを完成イメージ方式へ移行する場合は、<a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md#migrating-an-existing-source-installation">検証済みの移行手順</a>でhost commandを置き換えてから、<code>sudo knotplane-host update</code>を実行してください。日々のホスト保守は<a href="#host">ホストの保守</a>、詳しい操作は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p></details>
 
   <details className="guide-details"><summary>困ったとき</summary><ul><li><strong>ブラウザで開けない</strong>。SSH接続を開いたままか、接続先のユーザー名とIPアドレスを確認してください。</li><li><strong>インストールが止まる</strong>。<code>sudo knotplane-host doctor</code>でDockerとサービスの状態を確認してください。</li><li><strong>トークンが使えない</strong>。管理者登録後は使えなくなります。管理者パスワードでログインしてください。</li></ul></details>
 
-  <details className="guide-details"><summary>ローカル開発とSDKを使う場合</summary><p>開発用checkoutでは、<code>core</code>で<code>docker compose up --build -d</code>を実行できます。SDKのビルドとログイン手順は <a href="https://github.com/Knotplane/sdk">SDK README</a> を確認してください。</p></details>
+  <details className="guide-details"><summary>ローカル開発とSDKを使う場合</summary><p>開発用checkoutでは、<code>core</code>で<code>{`docker compose up --build -d`}</code>を実行できます。SDKのビルド、ログイン、構成の適用は<a href="#cli">CLIと設定ファイル</a>を確認してください。詳しいAPIとパッケージは <a href="https://github.com/Knotplane/sdk">SDK README</a> にあります。</p></details>
 
   <div className="callout"><strong>Dockerへのアクセスについて</strong><br />KnotplaneはVPSのDockerを使ってアプリを動かします。専用VPS、または用途を分けたDocker環境で使ってください。</div>
-</section>
-
-<section className="doc-section" id="canvas">
-  <div className="section-heading"><span>03</span><h3>構成とPrivate Network</h3></div>
-
-  CanvasではFrontend、Backend、PostgreSQL、ValkeyなどをServiceまたはResourceとして配置します。Environmentごとに専用のPrivate Networkがあり、同じEnvironmentのサービスはサービス名でHTTP通信できます。
-
-  ```text
-  http://backend.knotplane.internal:3000
-  ```
-
-  通信はリクエストとレスポンスを往復するため、Canvasの接続線は一方向の通信を表しません。Bindingsは接続先や資格情報を実行時に渡すための宣言です。IPアドレスや長期キーを手作業でコピーする必要はありません。
-
-  HTTP Bindingは `services.ALIAS.fetch(path)` を生成します。サービス同士のRPCは、下のService Binding RPCを使うと登録済みのメソッドを型付きクライアントから呼び出せます。
-</section>
-
-<section className="doc-section" id="github">
-  <div className="section-heading"><span>04</span><h3>GitHubからデプロイする</h3></div>
-
-  初期設定のGitHub Appから、Knotplaneがデプロイしてよいリポジトリだけをインストールします。リポジトリとブランチを選び、Productionのpushデプロイと同一リポジトリのPR Previewを個別に有効化します。
-
-  1. GitHub Appを新規作成するか、既存AppのApp ID、RSA秘密鍵PEM、Webhook secret、公開URLを入力します。
-  2. Webhookを `/api/v1/webhooks/github-app` に向け、`push` と `pull_request` を有効にします。
-  3. CanvasのGitパネルでリポジトリ、ブランチ、監視パスを選びます。
-
-  GitHubから届いたブランチ名は不変のコミットSHAへ解決してからビルドされます。秘密鍵、Webhook secret、インストールトークンはサービスコンテナへ渡りません。ローカルの`localhost`はGitHubから到達できないため、実際のWebhookには公開HTTPSまたはトンネルが必要です。
-</section>
-
-<section className="doc-section" id="variables">
-  <div className="section-heading"><span>05</span><h3>共有変数</h3></div>
-
-  Project、Environment、Serviceの順で値を解決します。画面・API・CLIが返すのは変数名とバージョンだけで、値は返しません。共有変数を変更しても、既存revisionには影響せず、次回のdeployまたはredeployで取り込まれます。
-
-  以下のAPI例はownerとして認証し、同一オリジンから呼び出す前提です。`version`には先にGETで取得した現在の値を指定します。
-
-  ```http
-  POST /api/v1/projects/:id/variables
-  Content-Type: application/json
-
-  {"version":"opaque-version","set":{"LOG_LEVEL":"info"},"unset":["OLD_KEY"]}
-  ```
-
-  Preview EnvironmentはProjectや元Environmentの共有変数を継承しません。Preview自身に明示的に保存した値だけが使われます。同期処理も変数値、Secret、アプリケーションデータ、カスタムドメインをコピーしません。
-</section>
-
-<section className="doc-section" id="rpc">
-  <div className="section-heading"><span>06</span><h3>Service Binding RPC</h3></div>
-
-  RPCは同じEnvironmentの `web` または `bot` Serviceが公開した登録済みメソッドを呼び出すためのオプトイン機能です。任意のJavaScriptやURLを遠隔実行する仕組みではありません。
-
-  1. 提供側のServiceでRPCを公開し、契約バージョン、メソッドの入出力、timeout、同時実行数を設定します。
-  2. 呼び出し側のServiceで対象、alias、バージョン、許可するメソッドを選びます。
-  3. 通常のChangeとして適用し、生成されたSDKからメソッドを呼び出します。
-
-  ```ts
-  const guild = await env.BOT.getGuild(guildId)
-  ```
-
-  受信側はメソッド許可、入力・出力スキーマ、timeout、同時実行数を検証します。呼び出し元Serviceの認証は、アプリケーション上のユーザー権限確認を代替しません。
-</section>
-
-<section className="doc-section" id="recovery">
-  <div className="section-heading"><span>07</span><h3>確認と復旧</h3></div>
-
-  まずControl、Agent、ingressの状態とログを確認します。管理対象Resourceやユーザーデータを手作業で削除せず、Composeのサービス単位で再起動してください。
-
-  ```sh
-  docker compose logs --tail=200 control agent ingress
-  docker compose restart control agent
-  docker compose ps
-  ```
-
-  <div className="callout"><strong>運用上の境界</strong><br />P2の実装は単一DockerホストとEnvironment内Private Networkが対象です。公開DNS/TLS、メールプロバイダ、別ホストへの復旧、実際のGitHub App配信は、環境ごとの運用検証として別途確認してください。</div>
 </section>

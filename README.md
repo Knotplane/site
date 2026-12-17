@@ -17,6 +17,19 @@ npm run dev
 
 `npm run test:build-dependencies` は、静的生成時に使うSVG最適化とCSSセレクタ解析の互換性を確認します。`css-what` は今回の監査指摘に対応するため、SVGOの依存範囲で `8.1.0` に固定しています。
 
+## `/docs/` を確認する
+
+開発サーバーで `/docs/` を開くと、導入後の最初のサービス作成、GitHub連携、Environment、Bindings、Platform機能、運用までの利用ガイドを確認できます。本文は `src/documents/` に分割し、`src/pages/docs/index.astro` が一つのページとして順に表示します。
+
+ドキュメントの構造とインストール案内は次で確認できます。
+
+```bash
+npm run test:docs-install
+npm run test:docs-usage
+```
+
+`test:docs-usage` は目次、章番号、従来のアンカー、各章の読み込みを検査します。最終的な見た目とリンクは `npm run preview` で `/docs/` を開いて確認してください。
+
 ## VPSへインストールする
 
 Knotplane はApache-2.0で公開しています。Ubuntu 24.04（AMD64 / ARM64）のVPSに導入する前に、公式installerの内容を取得して確認してください。ネットワークから取得したスクリプトを直接rootへ渡さないでください。

@@ -15,7 +15,8 @@
     "test:build-dependencies": "node test/build-dependencies.mjs",
     "test:publish-release": "node test/publish-release.mjs",
     "test:publish-image-release": "node test/publish-image-release.mjs",
-    "test:docs-install": "node test/docs-install.mjs"
+    "test:docs-install": "node test/docs-install.mjs",
+    "test:docs-usage": "npm run build && node test/docs-usage.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

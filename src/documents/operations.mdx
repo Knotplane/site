@@ -1,0 +1,157 @@
+<section className="doc-section" id="team">
+  <div className="section-heading"><span>18</span><h3>チーム、承認、ログインを管理する</h3></div>
+
+  <p>チームの管理はownerだけが行えます。画面ではPlatformの「チーム」を開き、対象のProjectまたはEnvironmentを選んで「招待を発行」を押します。email、role、有効期限、付与する範囲を確認して発行してください。表示される招待トークンはこのときだけ確認できます。受け取る人へ、Slackの公開チャンネルやIssueに貼らない安全な経路で渡します。</p>
+
+  <h4>役割と範囲を決める</h4>
+  <table>
+    <thead><tr><th>役割</th><th>できること</th></tr></thead>
+    <tbody>
+      <tr><td>Viewer</td><td>状態、変数の名前と版、サービスログ、RPC使用状況を閲覧</td></tr>
+      <tr><td>Developer</td><td>Viewerに加え、Serviceの変更、デプロイ、再起動、rollback、Change作成</td></tr>
+      <tr><td>Admin</td><td>Developerに加え、EnvironmentとResourceの作成、変数の更新</td></tr>
+      <tr><td>Owner</td><td>インスタンス全体。招待、GitHub接続、Platform機能、バックアップ、保護環境の承認</td></tr>
+    </tbody>
+  </table>
+  <p>Project範囲はそのProjectのすべてのEnvironmentに適用され、Environment範囲は選んだEnvironmentだけに適用されます。まずEnvironment範囲のViewerまたはDeveloperから始め、必要になったときだけ広げるのが安全です。メンバーを削除すると、その人の現在のセッションも失効します。</p>
+
+  <h4>CLIで招待を扱う</h4>
+  <p>このページでは以降、SDKのcheckoutで実行する<code>{`npm run knotplane --`}</code>を省略して<code>knotplane</code>と書きます。導入とログインは<a href="#cli">CLIとSDK</a>を参照してください。ownerは次のように招待でき、対象者はパスワードとトークンを標準入力から渡します。</p>
+
+  ```sh
+  knotplane team invite --email dev@example.com --role developer --project-id PROJECT_ID
+  printf '%s' '{"token":"INVITATION_TOKEN","password":"12文字以上の新しいパスワード"}' | \
+    knotplane team redeem --token-stdin
+  knotplane team list
+  ```
+
+  <p>tokenやパスワードをコマンド引数、設定ファイル、シェル履歴に入れません。既存アカウントが招待を受ける場合は、そのアカウントのパスワードか、同じアカウントのログイン済みセッションも必要です。</p>
+
+  <h4>パスキーと保護環境</h4>
+  <p>ownerは画面右上のアカウントから「パスキー」を開き、「パスキーを追加」で現在のパスワードを確認して登録できます。公開HTTPSでControlを運用するときは、事前にWebAuthnのoriginとRP IDを実際のControlホスト名に合わせます。SSHトンネルの<code>localhost</code>運用では既定値のままで使えます。</p>
+
+  <p>protectedなEnvironmentのデプロイ、rollback、Platform変更はChangeとして作成され、ownerの承認が必要です。内容、対象Environment、影響するResourceをActivityとChangeで確認してから承認します。パスワードとパスキーはownerが使えなくなった場合の復旧経路を残すため、少なくとも一つずつ安全に管理してください。</p>
+</section>
+
+<section className="doc-section" id="operations">
+  <div className="section-heading"><span>19</span><h3>日々の運用を行う</h3></div>
+
+  <p>最初にDashboardでProjectとEnvironmentを選び、Activityを開いて直近のChange、デプロイ、失敗を確認します。Serviceを選ぶとInspectorから状態、現在のrevision、ログ、Network、Git、Bindingを確認できます。アプリの変更は<a href="#revisions">revisionとChange</a>の流れで扱います。</p>
+
+  <h4>障害を切り分ける</h4>
+  <ol>
+    <li>Inspectorの「Logs」で対象Serviceの末尾のログを確認します。ログを読めるのはそのEnvironmentへのViewer以上です。</li>
+    <li>revisionや設定変更直後なら、Changeの結果とpre-deployの成否を確認します。直前の稼働revisionへ戻す必要があれば、Developer以上がrollbackをChangeとして作成します。</li>
+    <li>稼働中のWebまたはBotだけは、ownerがInspectorの「Console」または次のCLIで、短い診断コマンドを一回だけ実行できます。シェル文字列ではなくargv JSONです。</li>
+  </ol>
+
+  ```sh
+  knotplane console api --command-json '["node","--version"]' \
+    --project sample --environment production
+  ```
+
+  Consoleは非特権ユーザーで動き、Job、Resource、Control、Agent、停止済みServiceには使えません。アプリの修正や対話シェルの代用にはせず、状態確認に限定してください。内向きHTTPを手元のツールで調べるときはownerが`knotplane tunnel api --port 3000`を実行します。短時間だけlocalhostに開くトンネルで、公開URLにはなりません。終了はCtrl+Cです。
+
+  <h4>監視、監査、使用量</h4>
+  <p>Platformの「監視」ではControlの集計メトリクス、監査イベント、Prometheus形式の出力を確認できます。CLIでは<code>knotplane metrics</code>、<code>knotplane audit</code>、OpenTelemetry Collectorへ送る<code>knotplane otlp export</code>を使えます。ここにサービス環境変数の値、ログ本文、リクエスト本文は出ません。</p>
+
+  <p>Platformの「実行」ではWorkerやSessionの実行数、経過時間、保存済みファイル容量、利用可能な場合はDockerのCPU、最大メモリ、ネットワーク計測値を見ます。値が取得できないメーターは推定値で補われません。新しいreleaseではPlatformの「復旧」から、バックアップ失敗、Service失敗、Controlディスク残量、TLS期限を通知するHTTPS alert endpointを設定できます。通知先ホストはサーバーの許可リストに入れ、署名キーをControl側で設定してから有効にします。画面に項目がないホストでは、そのreleaseにはまだ含まれていません。</p>
+
+  <h4>公開Webの台数を調整する</h4>
+  <p>Platformの「公開」で対象のpublic Web Serviceを選び、replicas、最小・最大台数、idle timeout、wake timeoutを指定します。対象は公開ドメインを持つ、永続Volumeを持たないstateless Webだけです。Bot、Resource、private linkで使うServiceは設定できません。0台まで下げるにはidle timeoutが必要で、最初のアクセスはcold startを待ちます。変更後は公開URLへアクセスし、期待するrevisionが応答することと、Activityの結果を確認してください。</p>
+
+  <div className="callout"><strong>操作を急がない</strong><br />ログ、Change、revisionを確認せずに再デプロイを繰り返すと原因が追えなくなります。まず失敗したChangeとServiceログを保存し、影響を止める必要があるときだけ停止またはrollbackを使ってください。</div>
+</section>
+
+<section className="doc-section" id="recovery">
+  <div className="section-heading"><span>20</span><h3>バックアップと復旧を練習する</h3></div>
+
+  <p>復元先は常に新しいEnvironmentまたはGroupです。productionを上書きする操作はありません。まず復元先で内容を確認し、アプリのBindingと公開経路を切り替えるかをChangeとして判断します。バックアップを作っただけでは復旧計画は完成しません。リリース前と定期的に、実際に別Environmentへ戻して検証します。</p>
+
+  <h4>PostgreSQLの論理バックアップ</h4>
+  <p>Platformの「復旧」でPostgreSQL Resource、間隔、保持世代を選んで「保存」します。必要なら、Agentだけが読める事前設定済みのoffsite directoryへ暗号化済みアーカイブをコピーする「オフサイトコピー」を選べます。手動の作成、一覧、別Environmentへの復元はCLIでも実行できます。</p>
+
+  ```sh
+  knotplane backup db --project sample --environment production
+  knotplane backups --project sample --environment production
+  knotplane restore BACKUP_ID --environment recovery-2026-12
+  ```
+
+  <p>復元は同じProject内の、新しい非production Environmentに新しいPostgreSQL Resourceを作ります。元のDB、アプリ、Bindingは変わりません。復元後にアプリをまだつながない状態で、件数、schema、想定した時点のデータを確認します。論理バックアップは指定時点のスナップショットであり、時点復旧ではありません。</p>
+
+  <h4>PostgreSQLの時点復旧</h4>
+  <p>PITRを使うResourceは、VPSで<code>KNOTPLANE_PITR_ENABLED=1</code>を設定した後に新規作成する必要があります。既存DBをPITR対応へ書き換えることはできません。Platformの「復旧」で「Baselineを作成」し、障害時は成功済みBaselineとUTC時刻を選んで「別環境へ復元」を実行します。WALとBaselineは同じホストの保管領域です。ホスト喪失に備えるコピーの代わりにはなりません。</p>
+
+  <h4>Service Volumeのバックアップ</h4>
+  <p>新しいreleaseでは、名前付きVolumeを持つWeb、Bot、JobをPlatformの「復旧」のService Volumeから保護できます。手動バックアップはServiceを完全に停止してから実行します。定期ポリシーは稼働中のServiceを止めず、その回をスキップします。完了した履歴は「整合性を検証」で、暗号化、checksum、アーカイブの安全性を確認します。Service Volumeが画面に表示されない場合は、そのhost releaseでは利用できません。</p>
+
+  <p>復元先には、同じProjectの別のactiveかつ非保護Environmentにある、停止済みのVolume付きServiceが必要です。空の対象Volumeを選んで復元し、成功後にServiceを起動して検証します。元のServiceのVolumeをその場で置き換えることはできません。定期設定はVolumeごとに5分以上の間隔と保持世代を指定できます。暗号化アーカイブだけでなく、Agentのバックアップ鍵も失わないように保管します。</p>
+
+  <h4>Resource GroupのSnapshotと通知</h4>
+  <p>Groupを使うPlatform Resourceは「復旧」のSnapshotから新しいGroupへ復元できます。元のGrantやCapability tokenは複製されないため、復元後に必要なアクセスを明示して再作成します。Groupの設計は<a href="#groups">GroupとPlatform Resource</a>を参照してください。</p>
+
+  <div className="callout"><strong>復旧の前提を分ける</strong><br />PostgreSQL論理バックアップ、PITR、Service Volume、Group Snapshot、VPSのhost backupは対象が異なります。どれか一つで他のデータまで復元できると考えず、必要な対象ごとに復元テストを行ってください。</div>
+</section>
+
+<section className="doc-section" id="host">
+  <div className="section-heading"><span>21</span><h3>VPS上のKnotplaneを保守する</h3></div>
+
+  <p>ここで使う<code>knotplane-host</code>は、VPS上のControl、Agent、ingressを管理するホスト用コマンドです。アプリを操作する<a href="#cli">SDKの<code>knotplane</code></a>とは別物です。管理画面がSSHトンネル経由で開けるVPS上で、<code>sudo</code>付きで実行します。</p>
+
+  ```sh
+  sudo knotplane-host status
+  sudo knotplane-host doctor
+  ```
+  <p>Controlが回復しないときだけ<code>sudo knotplane-host restart</code>を実行します。ホストバックアップは作業を分けて<code>sudo knotplane-host backup</code>を実行します。</p>
+
+  <h4>先に導入方式を確認する</h4>
+  `stable.env`を使う旧方式で導入したVPSは、Coreのsource archiveをVPS上でbuildします。新しい完成イメージ方式のinstallerと同じコマンド名ですが、更新の引数が違います。推測で更新しないため、まず次を実行して`update`のusageを読みます。
+
+  ```sh
+  sudo knotplane-host --help
+  ```
+
+  | 表示されるusage | そのVPSの方式 | 更新の扱い |
+  | --- | --- | --- |
+  | `update --url URL --sha256 HEX --release-id ID` | source release | 3つの固定値が必須。VPS上でsourceをbuildする |
+  | `update [--url URL --sha256 HEX --release-id ID]` | 完成イメージ対応のhost command | 引数なしで検証済みimage manifestを取得する |
+
+  <p>source releaseのVPSには、対象releaseのcommit、HTTPS source URL、SHA-256を発行元から入手してから実行します。<code>stable.env</code>に載る値を、同じreleaseへ再適用しても更新にはなりません。完成イメージ方式へ移る場合、installerを既存VPSへ再実行しません。先に新しいhost commandとimage manifestが公開されていることを確認し、公式の<a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a>のmigration手順でchecksumを検証してhost commandだけを更新してから、引数なしの<code>update</code>を使います。</p>
+
+  <h4>更新と切り戻し</h4>
+  <p>定期保守では、先にアプリのResourceとVolumeのバックアップを確認し、<code>status</code>と<code>doctor</code>を実行します。source releaseでは固定値を確認してから次のように実行し、SSHトンネルでDashboardと一つ以上の公開Serviceを確認します。</p>
+
+  ```sh
+  sudo knotplane-host update \
+    --url https://codeload.github.com/Knotplane/core/tar.gz/COMMIT \
+    --sha256 ARCHIVE_SHA256 \
+    --release-id COMMIT
+  sudo knotplane-host status
+  ```
+
+  <p>source releaseの<code>update</code>は固定source archiveを検証してVPS上でbuildします。完成イメージ対応のhost commandでは、上の表を確認したうえで引数なしの<code>sudo knotplane-host update</code>を実行します。どちらも更新後にControlの健康状態を確認します。更新後に問題を見つけた場合は、保持済みreleaseへ戻します。</p>
+
+  ```sh
+  sudo knotplane-host rollback
+  ```
+
+  特定の保持済みreleaseを選ぶ必要がある場合だけ、`sudo knotplane-host rollback --release-id RELEASE_ID`を実行します。
+
+  <p>rollbackは保持済みのreleaseを再び有効にします。source releaseでも完成イメージreleaseでも、通常はネットワーク取得やbuildを行いません。古いCore releaseではService Volumeバックアップやalert endpointなど後から追加された機能が表示されないことがあります。まず<code>status</code>と<code>doctor</code>を確認し、<code>{`sudo knotplane-host --help`}</code>で更新方式を確かめてから対応するreleaseへ更新してください。</p>
+
+  <h4>ホストのバックアップと症状別の入口</h4>
+  <p><code>sudo knotplane-host backup</code>は、ホスト設定、release履歴、有効なCompose定義、Control SQLiteの整合したコピーを保存します。PostgreSQL、MySQL、MariaDB、Valkey、アプリのVolumeは含みません。前節のResourceバックアップと組み合わせ、保存先と復元手順を別ホストで確認してください。</p>
+  <table>
+    <thead><tr><th>症状</th><th>最初にすること</th></tr></thead>
+    <tbody>
+      <tr><td>Dashboardが開かない</td><td>SSHトンネルを開いたままにして<code>status</code>、続いて<code>doctor</code>を実行。必要なら<code>restart</code>後に再確認</td></tr>
+      <tr><td>更新直後にControlが不安定</td><td><code>status</code>とDashboardのActivityを確認し、影響が続くなら<code>rollback</code></td></tr>
+      <tr><td>Serviceだけが失敗</td><td>Hostを更新せず、ServiceのLogs、Change、revision、Bindingを確認。必要ならService単位のrollback</td></tr>
+      <tr><td>容量や復旧が心配</td><td>Controlのディスク残量、Resource/Volumeのバックアップ履歴、offsite copyの検証を確認</td></tr>
+    </tbody>
+  </table>
+
+  <h4>停止と削除</h4>
+
+  <p><code>{`sudo knotplane-host uninstall --yes`}</code>はKnotplaneのComposeを停止しますが、設定、release、Composeが管理するnamed volume、管理対象アプリデータを残します。<code>{`sudo knotplane-host uninstall --yes --purge-data`}</code>はComposeが管理するnamed volume、<code>/opt/knotplane</code>、<code>/etc/knotplane/host.env</code>、<code>knotplane-host</code>コマンドを削除します。VPSを廃棄する場合でも、Resource、Volume、host backupの復元を確認するまで実行しません。</p>
+</section>
