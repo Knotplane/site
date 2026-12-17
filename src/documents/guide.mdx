@@ -15,7 +15,7 @@
 
   <details className="guide-details"><summary>公開インストールの要件</summary><p>VPSのネットワークインターフェースに公開IPv4があり、TCP 80と443がほかのプロセスに使われておらず、インターネットから到達できることを確認してください。インストーラーはDocker、Traefik、Let's EncryptのHTTPS証明書、完成済みのKnotplaneイメージを設定します。</p></details>
 
-  <details className="guide-details"><summary>本体のバージョンを固定したい</summary><p>Linux 内でインストーラーを取得・確認してから、<code>sudo bash /tmp/knotplane-install.sh --version v0.1.1</code> を実行します。未公開の版はエラーになり、安定版に切り替わることはありません。<a href="https://github.com/Knotplane/core/releases">本体のリリース一覧</a></p></details>
+  <details className="guide-details"><summary>本体のバージョンを固定したい</summary><p>Linux 内でインストーラーを取得・確認してから、<code>{`sudo bash /tmp/knotplane-install.sh --version v0.1.1`}</code> を実行します。未公開の版はエラーになり、安定版に切り替わることはありません。<a href="https://github.com/Knotplane/core/releases">本体のリリース一覧</a></p></details>
   <details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、ファイルとして取得して中身を確認できます。</p><pre><code>{`curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
 less /tmp/knotplane-install.sh
 sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details>
