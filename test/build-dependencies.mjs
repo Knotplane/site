@@ -6,6 +6,13 @@ const { optimize } = require("svgo");
 const cssSelect = require("css-select");
 const cssWhat = require("css-what");
 const { Document, Element } = require("domhandler");
+const packageJson = require("../package.json");
+const requireFromSvgo = createRequire(require.resolve("svgo"));
+const requireFromSvgoCssSelect = createRequire(requireFromSvgo.resolve("css-select"));
+
+assert.equal(packageJson.overrides["css-what"], "8.1.0", "css-what must use the top-level override");
+assert.equal(requireFromSvgo("css-what/package.json").version, "8.1.0", "SVGO resolves the overridden css-what");
+assert.equal(requireFromSvgoCssSelect("css-what/package.json").version, "8.1.0", "SVGO's css-select resolves the overridden css-what");
 
 const sample = '<svg xmlns="http://www.w3.org/2000/svg"><style>.glyph > path:not([hidden]) { fill: #0af; }</style><g class="glyph"><path d="M0 0h1v1H0z"/></g></svg>';
 const output = optimize(sample).data;
