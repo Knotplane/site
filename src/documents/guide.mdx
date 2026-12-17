@@ -23,8 +23,8 @@ sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は
   <h4 id="vm-hosts">Mac mini・Windows Serverをホストにする</h4>
   <p>物理マシンが macOS や Windows Server でも、Knotplane のサーバーは Ubuntu 24.04 の Linux VM 内に置けます。この構成は導入ガイド付きの検証対象です。実機での常時運用やネイティブ動作を保証するものではありません。</p>
   <ul>
-  <li><strong>Mac mini（Apple silicon）</strong>：Multipass で ARM64 の Ubuntu VM を用意します。</li>
-  <li><strong>Windows Server</strong>：Hyper-V で Ubuntu の第2世代 VM を用意します。ネットワークは運用者が選んだ既存の仮想スイッチを使います。</li>
+  <li><strong>Mac mini（Apple silicon）</strong>：Multipass で ARM64 の Ubuntu VM を用意します。ローカル専用インストールを行う方法と、VM だけを準備して公開設定を先に決める方法があります。</li>
+  <li><strong>Windows Server</strong>：Hyper-V で Ubuntu の第2世代 VM を用意します。ネットワークは運用者が選んだ既存の仮想スイッチを使います。Ubuntu のセットアップを済ませてから、VM 内でインストーラーを実行します。</li>
   </ul>
   <p><a href="https://github.com/Knotplane/installer/tree/main/vm">Mac・Windows向けのVM導入手順とスクリプト</a></p>
   <details className="guide-details"><summary>公開運用を始める前の確認</summary> <ol> <li><strong>初回インストール前に公開方式を決める。</strong> 直接公開する構成では、公開IPv4のTCP 80 / 443が外部からLinux VMまで届くようにします。NAT環境では外から到達可能なIPv4を指定します。CGNATなどで到達できない場合は直接公開手順を使わず、まずローカル専用で検証します。</li> <li><strong>公開と管理を区別する。</strong> 管理用ポートやセットアップ情報を共有せず、管理アクセスは可能な限りLANやSSH経由に限ります。公開アプリのHTTPSは同じLANではなく外部回線から確認します。</li> <li><strong>再起動と復旧を試す。</strong> ホスト再起動後に人がGUIへログインせずVMとサービスが復帰すること、別のVMへホスト設定とアプリのデータを復元できることを確認します。<a href="#recovery">ホストバックアップとアプリデータのバックアップ</a>は別です。</li> </ol> </details>
