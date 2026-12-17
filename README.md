@@ -101,6 +101,10 @@ node scripts/promote-installer.mjs ../installer <確認済みのコミットSHA>
 
 [Follow stable installer releases](https://github.com/Knotplane/site/actions/workflows/follow-installer-releases.yml) が定期的に確認し、Docker イメージの manifest と互換性がある場合だけ、元コミットと SHA-256 を記録してサイトの `main` を更新します。Cloudflare Workers Builds がそのコミットをデプロイします。今すぐ確認したい場合は Actions から手動実行できます。スクリプト本文は利用者のインストール時に GitHub から取り直さず、Cloudflare の静的配布のままです。
 
+## 本体のバージョンを固定する
+
+Linux 内で、取得・確認したインストーラーに `--version v0.1.1` を渡すと、その版の `/releases/v0.1.1/images.env` を利用します。指定なしの場合は従来の安定版マニフェストを利用します。固定版のマニフェストは上書きしません。公開版と変更点は [Core の GitHub Releases](https://github.com/Knotplane/core/releases) を参照してください。
+
 ## GHCRイメージの配布ファイルを生成する
 
 通常のリリースは、GitHub Container Registryに公開済みのControl、Agent、media-workerを使います。manifestには可変のタグではなく各イメージの`sha256` digestを書き込み、VPSはその完成品をpullするだけです。VPS上でKnotplane本体をビルドしません。
