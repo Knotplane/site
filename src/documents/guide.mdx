@@ -1,81 +1,41 @@
 <section className="docs-hero">
   <p className="eyebrow">KNOTPLANE / GUIDE</p>
-  <h2>Knotplaneを始める</h2>
-  <p>このガイドでは、単一のDockerホストでKnotplaneを起動し、サービスを接続してデプロイするまでを説明します。変更はChangeとして確認してから適用できます。公式の導入URLは <code>https://knotplane.tah5882.dev</code> です。</p>
+  <h2>Knotplaneをインストールする</h2>
+  <p>新しいVPSへ入れて、あなたのPCのブラウザで管理者パスワードを設定するところまでを案内します。</p>
 </section>
 
 <section className="doc-section" id="install">
-  <div className="section-heading"><span>01</span><h3>VPSへインストール</h3></div>
+  <div className="section-heading"><span>準備</span><h3>VPSへ接続する</h3></div>
 
-  公式インストーラーはApache-2.0で公開しており、Ubuntu 24.04のAMD64またはARM64 VPSを対象にします。DockerがなければDocker公式のAPTリポジトリから導入し、Knotplaneを <code>/opt/knotplane</code> に配置します。初回は固定した公開済みのCoreソースを確認してからVPS上でイメージをビルドします。公開済みイメージだけを取得する導入方法も、安定版リリース後に利用できます。
+  <p>新しく用意したUbuntu 24.04のAMD64またはARM64 VPSが必要です。<code>sudo</code>を使えるSSHユーザーで接続してください。KnotplaneはこのVPSのDockerを使ってアプリを動かすため、他の重要なDocker作業と混ぜない専用VPSがおすすめです。</p>
 
-  内容を確認済みで、新規Ubuntu 24.04 VPSへ短縮形を実行する判断をした場合は、次の一行で導入できます。
-
-  ~~~sh
-  curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash
-  ~~~
-
-  root権限で実行する前に、ダウンロードして内容を確認する方法を推奨します。
-
-  ~~~sh
-  curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
-  less /tmp/knotplane-install.sh
-  sudo bash /tmp/knotplane-install.sh
-  ~~~
-
-  ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> で確認できます。
-
-  インストーラーはDockerの状態、CPUアーキテクチャ、空き容量、必要なポート、既存のKnotplaneデータを確認します。既存の <code>/opt/knotplane</code> やDocker Volumeを上書きせず、再実行も安全に完了または停止するようにします。
-
-  <div className="callout"><strong>Docker socketの権限</strong><br />KnotplaneのAgentは、利用者のアプリやDatabaseコンテナを作成するためDocker socketへ接続します。専用のVPSまたは適切に隔離したDocker daemonで運用してください。</div>
+  <ol className="install-steps">
+    <li><strong>自分のPCでVPSへ接続する</strong><p>PCのターミナルで実行します。<code>ubuntu</code>と<code>203.0.113.10</code>は、あなたのSSHユーザー名とVPSのIPアドレスに置き換えてください。このターミナルはVPSの操作にも使うので、最後まで開いたままにします。</p><pre><code>ssh -L 4310:127.0.0.1:4310 ubuntu@203.0.113.10</code></pre></li>
+    <li><strong>同じターミナルでインストールする</strong><p>SSH接続ができたら、VPSで次のコマンドを実行します。Dockerがなければ自動で導入され、公開済みのKnotplaneイメージを取得して起動します。</p><div className="command-card install-command"><div><span className="command-label">VPSで実行</span><pre><code>curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash</code></pre></div><button className="copy-command" type="button" data-copy-command="curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash">コピー</button><span className="copy-status" role="status" aria-live="polite"></span></div><p>完了すると、次に実行するコマンドが表示されます。</p></li>
+  </ol>
 </section>
 
 <section className="doc-section" id="quickstart">
-  <div className="section-heading"><span>02</span><h3>最初の起動</h3></div>
+  <div className="section-heading"><span>設定</span><h3>管理者パスワードを設定する</h3></div>
 
-  インストーラーが終わると、管理画面と公開用ingressはVPSのloopbackにだけ待ち受けます。SSHトンネルを作って、手元のブラウザから安全に初期設定します。
+  <ol className="install-steps install-steps-continued" start="3">
+    <li><strong>セットアップトークンを表示する</strong><p>同じVPSのターミナルで実行します。</p><pre><code>sudo knotplane-host setup-token</code></pre><p>表示された文字列は一度だけ使うログイン用トークンです。ほかの人に送ったり、メモへ残したりしないでください。</p></li>
+    <li><strong>自分のPCのブラウザで管理者を登録する</strong><p>SSH接続を閉じずに、PCのブラウザで <a className="local-link" href="http://localhost:4310">http://localhost:4310</a> を開きます。画面の「管理者を登録」で、セットアップトークンと新しい管理者パスワードを入力します。</p></li>
+  </ol>
 
-  ~~~sh
-  ssh -L 4310:127.0.0.1:4310 YOUR_USER@YOUR_VPS
-  ~~~
+  <div className="success-card"><strong>ここまでできたら成功です</strong><p>PCのブラウザにKnotplaneの管理画面が開き、管理者パスワードでログインできます。管理画面はVPSへ直接公開されていません。SSH接続を開いている間だけ、あなたのPCから開けます。</p></div>
 
-  次に手元のブラウザで <code>http://localhost:4310</code> を開きます。VPS上で次のコマンドを使い、一回限りのセットアップトークンを取得します。
+  <details className="guide-details"><summary>実行前にインストーラーを確認したい</summary><p>root権限で実行する前に、VPS上でファイルとして取得して中身を確認できます。</p><pre><code>curl &#45;&#45;fail &#45;&#45;show-error &#45;&#45;location &#45;&#45;proto '=https' &#45;&#45;tlsv1.2 https://knotplane.tah5882.dev/install.sh &#45;&#45;output /tmp/knotplane-install.sh
+less /tmp/knotplane-install.sh
+sudo bash /tmp/knotplane-install.sh</code></pre><p>ソースと検証手順は <a href="https://github.com/Knotplane/installer">installerリポジトリ</a> にあります。</p></details>
 
-  ~~~sh
-  sudo knotplane-host setup-token
-  ~~~
+  <details className="guide-details"><summary>導入後の操作と、以前のsource-releaseからの移行</summary><p>状態確認は <code>sudo knotplane-host status</code>、診断は <code>sudo knotplane-host doctor</code>、更新は <code>sudo knotplane-host update</code>、戻すときは <code>sudo knotplane-host rollback</code> です。このinstallerは新しいVPSへの導入用です。既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止します。</p><p>既存のsource-releaseを完成イメージ方式へ移行する場合は、<a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md#migrating-an-existing-source-installation">検証済みの移行手順</a>でhost commandを置き換えてから、<code>sudo knotplane-host update</code>を実行してください。詳しい操作は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p></details>
 
-  表示されたトークンで最初のownerパスワードを登録します。トークンとパスワードは、シェル履歴やリポジトリへ保存しないでください。
+  <details className="guide-details"><summary>困ったとき</summary><ul><li><strong>ブラウザで開けない</strong>。SSH接続を開いたままか、接続先のユーザー名とIPアドレスを確認してください。</li><li><strong>インストールが止まる</strong>。<code>sudo knotplane-host doctor</code>でDockerとサービスの状態を確認してください。</li><li><strong>トークンが使えない</strong>。管理者登録後は使えなくなります。管理者パスワードでログインしてください。</li></ul></details>
 
-  <p>導入後の基本操作は <code>knotplane-host status</code>、<code>knotplane-host doctor</code>、<code>knotplane-host rollback</code> です。更新時は <code>sudo knotplane-host update &#45;&#45;url https://codeload.github.com/Knotplane/core/tar.gz/COMMIT &#45;&#45;sha256 SHA256 &#45;&#45;release-id COMMIT</code> のように、固定URL・SHA-256・release IDの3つを必ず指定します。<code>knotplane-host</code> はアプリ用SDKの <code>knotplane</code> CLIとは別の、ホスト運用用コマンドです。完全な手順は <a href="https://github.com/Knotplane/installer/blob/main/OPERATIONS.md">host operations</a> を確認してください。</p>
+  <details className="guide-details"><summary>ローカル開発とSDKを使う場合</summary><p>開発用checkoutでは、<code>core</code>で<code>docker compose up --build -d</code>を実行できます。SDKのビルドとログイン手順は <a href="https://github.com/Knotplane/sdk">SDK README</a> を確認してください。</p></details>
 
-  以下は、インストーラーを使わずに開発用checkoutから直接起動する場合の手順です。
-
-  まずKnotplaneの`core`リポジトリへアクセスできる状態にします。Docker DesktopまたはDocker Engineを起動し、`core`のディレクトリからControl Planeを立ち上げます。
-
-  ```sh
-  docker compose up --build -d
-  docker compose exec -T control cat /data/setup-token
-  ```
-
-  表示された一回限りのセットアップトークンで最初のownerパスワードを登録します。トークンとパスワードは、シェル履歴やリポジトリへ保存しないでください。管理画面は `http://localhost:4310` で開きます。
-
-  CLIを使う場合だけ、`sdk`リポジトリを`core`と同じ親ディレクトリに置いてビルドします。ログインはownerパスワードを入力してから標準入力へ渡します。
-
-  ```sh
-  cd ../sdk
-  npm ci
-  npm run build
-  # パスワードを入力（画面には表示されません）
-  read -r -s KNOTPLANE_PASSWORD
-  printf '\n'
-  printf '%s' "$KNOTPLANE_PASSWORD" | npm run knotplane -- login \
-    --url http://127.0.0.1:4310/api/v1 --password-stdin
-  unset KNOTPLANE_PASSWORD
-  npm run knotplane -- state --url http://127.0.0.1:4310/api/v1
-  ```
-
-  <div className="callout"><strong>本番へ公開する前に</strong><br />初期状態の管理画面とingressはローカルバインドです。公開する場合はTLS、DNS、ファイアウォール、バックアップ、WebAuthnのoriginを運用環境に合わせて設定してください。</div>
+  <div className="callout"><strong>Dockerへのアクセスについて</strong><br />KnotplaneはVPSのDockerを使ってアプリを動かします。専用VPS、または用途を分けたDocker環境で使ってください。</div>
 </section>
 
 <section className="doc-section" id="canvas">

@@ -51,9 +51,36 @@ npm run cf:deploy
 
 `cf:build` は `.cloudflare/output/v1/` を生成し、`cf:deploy` は `--prebuilt` でその成果物だけを公開します。`--dry-run` はビルド済みアセットと設定を検証するだけで、アップロードやドメイン変更を行いません。
 
-`public/_headers` は `/install.sh`、`/releases/stable.env`、各リリースの `knotplane-host` を `text/plain; charset=utf-8` と `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` で配信します。インストーラーの検証済み完成物だけを `public/install.sh` に配置してください。
+`public/_headers` は `/install.sh`、各release manifest、`knotplane-host`、Compose定義を `text/plain; charset=utf-8` と `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` で配信します。インストーラーの検証済み完成物だけを `public/install.sh` に配置してください。
 
-## リリース配布ファイルを生成する
+## GHCRイメージの配布ファイルを生成する
+
+通常のリリースは、GitHub Container Registryに公開済みのControl、Agent、media-workerを使います。manifestには可変のタグではなく各イメージの`sha256` digestを書き込み、VPSはその完成品をpullするだけです。VPS上でKnotplane本体をビルドしません。
+
+公開前に、同じrelease tagでGHCRへ公開された3つのdigestを確認してから実行します。`compose.release.yaml`とhost commandも内容のSHA-256をURLに含めて配布します。
+
+```bash
+node scripts/publish-image-release.mjs \
+  --installer-dir ../installer \
+  --compose-file ../core/compose.release.yaml \
+  --version v0.1.0 \
+  --control-image ghcr.io/knotplane/control@sha256:CONTROL_DIGEST \
+  --agent-image ghcr.io/knotplane/agent@sha256:AGENT_DIGEST \
+  --media-worker-image ghcr.io/knotplane/media-worker@sha256:MEDIA_WORKER_DIGEST \
+  --output-dir "$PWD/public"
+```
+
+出力は`install.sh`、厳密に7キーの`releases/images.env`、およびSHA-256アドレス付きの`knotplane-host`と`compose.release.yaml`です。`images.env`が存在する公開先に対して従来のsource-release生成スクリプトを実行すると停止します。GHCR方式のinstallerを古いsource-releaseの`install.sh`で上書きしないためです。
+
+更新は、manifestを再取得してから次で行います。
+
+```bash
+sudo knotplane-host update
+```
+
+このinstallerは新しいVPSへの導入用です。既存のsource-releaseで導入済みのホストに再実行すると、既存のKnotplaneファイルを保護するため停止します。移行する場合は、[host operationsの移行手順](https://github.com/Knotplane/installer/blob/main/OPERATIONS.md#migrating-an-existing-source-installation)で検証済みのhost commandへ置き換えてから、`sudo knotplane-host update`を実行してください。source-releaseは残るため、`sudo knotplane-host rollback`で以前のreleaseへ戻せます。
+
+## 旧source-releaseの配布ファイルを生成する
 
 公開前に、Coreの固定コミットから作成したアーカイブを確認し、siteの隣にcheckoutした `installer` から配布物を生成します。スクリプトはNode.js標準機能だけを使い、アーカイブのSHA-256とtarのrootディレクトリ（`core-<commit>/`）が引数のcommitと一致しない場合は何も公開先へ書き込みません。
 
@@ -66,7 +93,7 @@ node scripts/publish-release.mjs \
   --output-dir /absolute/path/to/site-public
 ```
 
-出力先には `install.sh`、厳密に5キーの `releases/stable.env`、およびSHA-256アドレス付きの `releases/<host-sha256>/knotplane-host` が生成されます。確認後にだけ `--output-dir` をこのリポジトリの `public` に指定してください。生成するmanifestは固定Coreコミットの `https://codeload.github.com/Knotplane/core/tar.gz/<commit>` を参照し、host commandのURLは `https://knotplane.tah5882.dev/releases/<host-sha256>/knotplane-host` です。
+この経路はすでに導入済みのsource-release用の`stable.env`を維持するためだけに残しています。`images.env`がある公開先には使えません。生成するmanifestは固定Coreコミットの `https://codeload.github.com/Knotplane/core/tar.gz/<commit>` を参照します。
 
 ## 構成
 

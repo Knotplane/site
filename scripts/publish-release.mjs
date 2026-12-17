@@ -135,6 +135,18 @@ async function main() {
   await regularFile(hostSource, "installer knotplane-host");
   await regularFile(coreArchive, "--core-archive");
 
+  try {
+    await regularFile(resolve(outputDirectory, "releases", "images.env"), "prebuilt image manifest");
+    fail("refusing to replace install.sh for a prebuilt release; use publish-image-release.mjs");
+  } catch (error) {
+    if (error?.message?.startsWith("prebuilt image manifest does not exist")) {
+      // Legacy source releases may continue updating stable.env until the
+      // prebuilt release publisher takes ownership of install.sh.
+    } else if (error instanceof Error) {
+      throw error;
+    }
+  }
+
   const coreArchiveContents = await readFile(coreArchive);
   const actualCoreSha256 = sha256(coreArchiveContents);
   if (actualCoreSha256 !== coreSha256) {

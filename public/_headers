@@ -8,7 +8,17 @@
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   X-Content-Type-Options: nosniff
 
+/releases/images.env
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Content-Type-Options: nosniff
+
 /releases/*/knotplane-host
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Content-Type-Options: nosniff
+
+/releases/*/compose.release.yaml
   Content-Type: text/plain; charset=utf-8
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   X-Content-Type-Options: nosniff

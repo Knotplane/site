@@ -30,10 +30,33 @@
 .doc-section p, .doc-section li { color: var(--muted); line-height: 1.9; }
 .doc-section p { margin: 0 0 18px; }
 .doc-section ol { padding-left: 22px; margin: 24px 0; }
+.install-steps { counter-reset: guide-step; display: grid; gap: 24px; list-style: none; margin-left: 0; padding-left: 0; }
+.install-steps-continued { counter-reset: guide-step 2; }
+.install-steps > li { counter-increment: guide-step; min-width: 0; padding-left: 52px; position: relative; }
+.install-steps > li::before { align-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 999px; color: var(--accent); content: counter(guide-step); display: flex; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; font-weight: 700; height: 30px; justify-content: center; left: 0; position: absolute; top: 0; width: 30px; }
+.install-steps > li strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+.install-steps > li p { margin-bottom: 12px; }
 code { color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .83em; }
 .doc-section :not(pre) > code { overflow-wrap: anywhere; }
 pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); border-radius: 6px; margin: 24px 0; overflow-x: auto; padding: 18px 20px; }
 pre code { color: var(--accent); line-height: 1.75; white-space: pre; }
+.command-card { align-items: start; background: color-mix(in srgb, var(--accent) 7%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--line)); border-radius: 8px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) auto; margin: 18px 0; min-width: 0; overflow: hidden; padding: 18px; }
+.command-card > div { min-width: 0; }
+.install-command { margin: 26px 0 34px; }
+.command-card pre { margin: 8px 0 0; }
+.command-label { color: var(--accent); font-size: .7rem; font-weight: 700; letter-spacing: .12em; }
+.copy-command { background: var(--accent); border: 0; border-radius: 5px; color: #0d1713; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; min-height: 38px; padding: 0 13px; }
+.copy-command:hover { filter: brightness(1.08); }
+.copy-command:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.copy-status { color: var(--muted); font-size: .78rem; grid-column: 1 / -1; min-height: 1.3em; }
+.success-card { background: color-mix(in srgb, var(--accent) 11%, transparent); border-left: 3px solid var(--accent); margin: 30px 0; padding: 18px 20px; }
+.success-card strong { color: var(--fg); }
+.success-card p { margin: 8px 0 0; }
+.local-link { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.guide-details { border-top: 1px solid var(--line); color: var(--muted); padding: 16px 0; }
+.guide-details:last-of-type { border-bottom: 1px solid var(--line); }
+.guide-details summary { color: var(--fg); cursor: pointer; font-weight: 650; }
+.guide-details > :last-child { margin-bottom: 0; }
 .callout { background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 6px; color: var(--muted); line-height: 1.75; margin-top: 26px; padding: 16px 18px; }
 .callout strong { color: var(--fg); }
 .docs-footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 28px; color: var(--muted); font-size: .8rem; }
@@ -49,6 +72,9 @@ pre code { color: var(--accent); line-height: 1.75; white-space: pre; }
   .docs-hero h2 { font-size: clamp(2.1rem, 11vw, 3.5rem); }
   .doc-section { padding: 48px 0; }
   .section-heading h3 { font-size: 1.35rem; }
+  .install-steps > li { padding-left: 42px; }
+  .command-card { grid-template-columns: 1fr; }
+  .copy-command { justify-self: start; }
   .docs-footer { display: block; }
   .docs-footer span { display: block; margin-top: 8px; }
 }
