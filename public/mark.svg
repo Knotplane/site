@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Knotplane">
-  <rect width="40" height="40" rx="10" fill="#e7ece9"/>
-  <path d="M11 13.5h7.25l3 3h7.75M11 26.5h7.25l3-3h7.75M18.25 13.5v13M28.25 16.5v7" fill="none" stroke="#101714" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
-  <circle cx="11" cy="13.5" r="2" fill="#75c8b2"/>
-  <circle cx="11" cy="26.5" r="2" fill="#75c8b2"/>
-  <circle cx="28.25" cy="16.5" r="2" fill="#101714"/>
-  <circle cx="28.25" cy="23.5" r="2" fill="#101714"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" role="img" aria-label="Knotplane">
+  <rect width="20" height="20" rx="5" fill="#eceef1"/>
+  <g fill="none" stroke="#111216" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+    <path d="M4.5 4.5h3.2l4.6 5.5 3.7-4.1"/><path d="M4.5 15.5h3.2L12.3 10l3.7 4.1"/>
+  </g>
+  <g fill="#111216"><circle cx="4.3" cy="4.5" r="1.1"/><circle cx="4.3" cy="15.5" r="1.1"/><circle cx="16.1" cy="5.9" r="1.1"/><circle cx="16.1" cy="14.1" r="1.1"/></g>
 </svg>

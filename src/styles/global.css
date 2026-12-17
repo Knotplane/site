@@ -1,9 +1,22 @@
 :root {
-  --bg: #101513;
-  --fg: #f0f4f1;
-  --muted: #9ba8a1;
-  --line: #29322e;
-  --accent: #7ed0b8;
+  --kp-base: #0d0e11;
+  --kp-canvas: #101114;
+  --kp-panel: #141518;
+  --kp-raised: #1a1b1f;
+  --kp-line: #2c2e34;
+  --kp-border-hover: #363940;
+  --kp-fg: #f3f4f6;
+  --kp-secondary: #a1a5ae;
+  --kp-muted: #8d929e;
+  --kp-info: #83b4fa;
+  --kp-good: #6dc6a0;
+  --kp-bad: #ef8587;
+  --kp-warning: #e1b276;
+  --bg: var(--kp-base);
+  --fg: var(--kp-fg);
+  --muted: var(--kp-muted);
+  --line: var(--kp-line);
+  --accent: var(--kp-info);
 }
 
 * { box-sizing: border-box; }
@@ -23,8 +36,8 @@ a { color: inherit; text-decoration: none; }
 
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
-.brand { align-items: center; color: var(--fg); display: inline-flex; font-size: 16px; font-weight: 660; gap: 10px; letter-spacing: -.035em; }
-.brand img { display: block; }
+.brand { align-items: center; color: var(--fg); display: inline-flex; font-size: 14px; font-weight: 650; gap: 9px; letter-spacing: 0; }
+.brand-mark { background: #eceef1; border-radius: 8px; color: #111216; display: block; fill: currentColor; height: 28px; padding: 4px; stroke: currentColor; stroke-width: 1.6; width: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }

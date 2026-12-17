@@ -7,6 +7,13 @@ const { className = "" } = Astro.props;
 ---
 
 <a class:list={["brand", className]} href="/" aria-label="Knotplane ホーム">
-  <img src="/mark.svg" width="30" height="30" alt="" />
+  <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M4.5 4.5h3.2l4.6 5.5 3.7-4.1" />
+    <path d="M4.5 15.5h3.2L12.3 10l3.7 4.1" />
+    <circle cx="4.3" cy="4.5" r="1.1" />
+    <circle cx="4.3" cy="15.5" r="1.1" />
+    <circle cx="16.1" cy="5.9" r="1.1" />
+    <circle cx="16.1" cy="14.1" r="1.1" />
+  </svg>
   <span>Knotplane</span>
 </a>

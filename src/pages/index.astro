@@ -5,26 +5,175 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/home.css";
 ---
 
-<BaseLayout title="Knotplane" description="Knotplane は、アプリケーションの構成を管理するセルフホスト型コントロールプレーンです。">
+<BaseLayout title="Knotplane" description="Knotplane は、自分のDockerホストでWebアプリ、Bot、データベースを構成、デプロイ、運用するためのセルフホスト型コントロールプレーンです。">
   <main class="site-shell">
     <header class="site-header" aria-label="メインナビゲーション">
       <Brand />
-      <a class="header-link" href="/docs/">Documentation <span aria-hidden="true">↗</span></a>
+      <nav class="header-nav" aria-label="サイト内リンク">
+        <a class="header-link" href="/docs/">Documentation <span aria-hidden="true">↗</span></a>
+        <a class="header-link" href="https://github.com/Knotplane">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
     </header>
 
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">SELF-HOSTED CONTROL PLANE</p>
-        <h1 id="hero-title">サービスをつなぐ。<br /><em>自分のサーバー</em>で。</h1>
-        <p class="lead">サービス、データ、環境をひとつのCanvasで管理する。Knotplaneは自分のDockerホスト上で動く、アプリケーションのための運用基盤です。</p>
+        <h1 id="hero-title">自分のサーバーで、<br /><em>アプリを動かす。</em></h1>
+        <p class="lead">Knotplaneは、WebアプリやBotをGitHubからデプロイし、PostgreSQLやValkeyと一緒に管理できるセルフホスト型の運用基盤です。</p>
         <div class="hero-actions">
-          <a class="docs-link" href="/docs/#install">インストール <span aria-hidden="true">→</span></a>
-          <p>1コマンド導入 · Private Network · Git連携</p>
+          <a class="docs-link" href="#install">サーバーに導入する <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="https://github.com/Knotplane">GitHubで見る <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <SystemFigure />
     </section>
 
-    <footer class="site-footer"><a href="/docs/">Read the docs <span aria-hidden="true">→</span></a></footer>
+    <section class="install-section" id="install" aria-labelledby="install-title">
+      <div class="install-heading">
+        <h2 id="install-title">Ubuntuにインストール</h2>
+        <p>Ubuntu 24.04 のサーバーで、用途に合うコマンドを実行します。Docker も自動でセットアップされます。</p>
+      </div>
+
+      <div class="install-mode-picker" role="radiogroup" aria-label="導入方法">
+        <input checked id="install-public" name="install-mode" type="radio" value="public" />
+        <label for="install-public">公開VPS</label>
+        <input id="install-local" name="install-mode" type="radio" value="local" />
+        <label for="install-local">ローカル専用</label>
+      </div>
+
+      <div class="install-layout">
+        <article class="install-pane install-public" aria-label="公開VPSへの導入">
+          <div class="command-card">
+            <span class="command-label">Ubuntu 24.04 にインストール</span>
+            <pre><code>curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash</code></pre>
+            <div class="command-actions">
+              <button class="copy-command" type="button">コピー</button>
+              <span class="copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="install-requirements">
+            <h3>公開VPSに必要なもの</h3>
+            <ul>
+              <li>Ubuntu 24.04、AMD64またはARM64</li>
+              <li>公開IPv4と、外部から届くTCP 80 / 443</li>
+              <li>他のプロセスがTCP 80 / 443を使っていないこと</li>
+            </ul>
+          </div>
+          <div class="install-next">
+            <strong>実行後</strong>
+            <p>表示された一度だけ使えるセットアップURLを開き、12文字以上の管理者パスワードを設定します。URLやトークンは共有・保存しないでください。</p>
+          </div>
+        </article>
+
+        <article class="install-pane install-local" aria-label="ローカル専用での導入">
+          <div class="command-card">
+            <span class="command-label">TCP 80 / 443を公開しないサーバーで実行</span>
+            <pre><code>curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash -s -- --local-only</code></pre>
+            <div class="command-actions">
+              <button class="copy-command" type="button">コピー</button>
+              <span class="copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="install-requirements">
+            <h3>ローカル専用の使い方</h3>
+            <ul>
+              <li>Ubuntu 24.04、AMD64またはARM64</li>
+              <li>管理画面はホスト自身かSSHトンネル経由で開く</li>
+              <li>外部公開が不要な開発・検証環境に向いています</li>
+            </ul>
+          </div>
+          <div class="install-next">
+            <strong>別のPCから開く場合</strong>
+            <p><code>ssh -L 4310:127.0.0.1:4310 user@host</code> を実行し、インストール時に表示されたセットアップURLをブラウザで開きます。</p>
+          </div>
+        </article>
+
+        <aside class="install-help" aria-label="導入に関するリンク">
+          <a href="/docs/#install">要件と導入手順を詳しく読む <span aria-hidden="true">→</span></a>
+          <a href="/docs/#quickstart">管理者を登録して始める <span aria-hidden="true">→</span></a>
+          <a href="/docs/#canvas">最初のWebサービスを作る <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/Knotplane/installer">インストーラーのソースを確認する <span aria-hidden="true">↗</span></a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="use-cases" aria-labelledby="use-cases-title">
+      <div class="section-intro">
+        <h2 id="use-cases-title">構成から日々の運用まで。</h2>
+        <p>Web、API、データベースを同じプライベートネットワークでつなぎ、環境ごとに管理できます。</p>
+      </div>
+      <div class="use-case-grid">
+        <a class="use-case" href="/docs/#canvas">
+          <span class="use-case-name">Web application</span>
+          <strong>WebとAPIをまとめて管理</strong>
+          <span>ひとつのProjectで、本番と検証のEnvironmentを分けて管理します。</span>
+          <b class="use-case-arrow" aria-hidden="true">↗</b>
+        </a>
+        <a class="use-case" href="/docs/#resources">
+          <span class="use-case-name">Data services</span>
+          <strong>PostgreSQLをアプリに接続</strong>
+          <span>PostgreSQL、Valkey、Volumeをサービスごとに接続します。</span>
+          <b class="use-case-arrow" aria-hidden="true">↗</b>
+        </a>
+        <a class="use-case" href="/docs/#github">
+          <span class="use-case-name">Git deployments</span>
+          <strong>GitHubへのpushでデプロイ</strong>
+          <span>変更の適用、リビジョン、Previewを追跡できます。</span>
+          <b class="use-case-arrow" aria-hidden="true">↗</b>
+        </a>
+      </div>
+    </section>
+
+    <section class="open-source" aria-labelledby="open-source-title">
+      <div class="section-intro">
+        <p class="eyebrow">OPEN SOURCE</p>
+        <h2 id="open-source-title">Knotplaneのソースコード。</h2>
+        <p>Apache-2.0で公開しています。運用基盤の構成と各開発パッケージを確認できます。</p>
+      </div>
+      <div class="repository-list">
+        <a href="https://github.com/Knotplane/core"><code>core</code><span>Control Planeとホストで動く主要サービス</span><b aria-hidden="true">↗</b></a>
+        <a href="https://github.com/Knotplane/sdk"><code>sdk</code><span>CLI、Bindings、Service RPC、データ接続</span><b aria-hidden="true">↗</b></a>
+        <a href="https://github.com/Knotplane/templates"><code>templates</code><span>新しいサービスのためのスターター</span><b aria-hidden="true">↗</b></a>
+        <a href="https://github.com/Knotplane/installer"><code>installer</code><span>VPSへの導入、更新、復旧の手順</span><b aria-hidden="true">↗</b></a>
+      </div>
+      <a class="organization-link" href="https://github.com/Knotplane">Knotplane Organization を見る <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <footer class="site-footer">
+      <p>Apache-2.0</p>
+      <div>
+        <a href="/docs/">Documentation</a>
+        <a href="https://github.com/Knotplane">GitHub</a>
+      </div>
+    </footer>
   </main>
 </BaseLayout>
+
+<script>
+  const copyButtons = document.querySelectorAll<HTMLButtonElement>(".copy-command");
+  const installModes = document.querySelectorAll<HTMLInputElement>("input[name=install-mode]");
+
+  for (const button of copyButtons) {
+    button.addEventListener("click", async () => {
+      const card = button.closest<HTMLElement>(".command-card");
+      const command = card?.querySelector("code")?.textContent?.trim();
+      const status = card?.querySelector<HTMLElement>(".copy-status");
+
+      if (!command || !status) return;
+
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+        await navigator.clipboard.writeText(command);
+        status.textContent = "コピーしました";
+      } catch {
+        status.textContent = "コピーできません。コマンドを選択して手動でコピーしてください。";
+      }
+    });
+  }
+
+  for (const mode of installModes) {
+    mode.addEventListener("change", () => {
+      for (const status of document.querySelectorAll<HTMLElement>(".copy-status")) status.textContent = "";
+    });
+  }
+</script>
