@@ -1,0 +1,65 @@
+---
+import Brand from "../components/Brand.astro";
+import BaseLayout from "./BaseLayout.astro";
+import { docs, docPath, type DocSlug } from "../lib/docs-navigation.ts";
+import "../styles/docs.css";
+
+interface Props {
+  title: string;
+  description: string;
+  slug?: DocSlug;
+}
+const { title, description, slug } = Astro.props;
+const current = docs.find((entry) => entry.slug === slug);
+const currentIndex = docs.findIndex((entry) => entry.slug === slug);
+const next = currentIndex >= 0 ? docs[currentIndex + 1] : undefined;
+---
+
+<BaseLayout title={`${title} | Knotplane`} description={description}>
+  <header class="docs-header">
+    <Brand />
+    <a class="back-link" href="/">ホームへ戻る <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-nav" id="contents">
+      <nav class="docs-nav-scroll" aria-label="ドキュメント目次">
+        <a href="/docs/" class="docs-nav-title" aria-current={slug === undefined ? "page" : undefined}>ドキュメント</a>
+        <ul class="docs-nav-pages">
+          {docs.map(({ slug: entrySlug, label }) => <li><a href={docPath(entrySlug)} aria-current={slug === entrySlug ? "page" : undefined}>{label}</a></li>)}
+        </ul>
+      </nav>
+    </aside>
+    <main class="docs-main" id="main">
+      <section class="docs-hero">
+        <p class="eyebrow">KNOTPLANE / GUIDE</p>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </section>
+      {current && <nav class="docs-local" aria-label="このページの目次">
+        <h2>このページ</h2>
+        <ul>{current.sections.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>}
+      <slot />
+      <footer class="docs-footer">
+        <a href="/docs/">ドキュメント一覧</a>
+        {next && <a href={docPath(next.slug)}>次へ：{next.label} <span aria-hidden="true">→</span></a>}
+      </footer>
+    </main>
+  </div>
+  <script>
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-command]")) {
+      button.addEventListener("click", async () => {
+        const command = button.dataset.copyCommand;
+        const status = button.parentElement?.querySelector(".copy-status");
+        if (!command || !status) return;
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+          await navigator.clipboard.writeText(command);
+          status.textContent = "コピーしました";
+        } catch {
+          status.textContent = "コピーできません。コマンドを選択してコピーしてください。";
+        }
+      });
+    }
+  </script>
+</BaseLayout>

@@ -1,109 +1,27 @@
 ---
-import Brand from "../../components/Brand.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import Guide from "../../documents/guide.mdx";
-import Deploy from "../../documents/deploy.mdx";
-import Connect from "../../documents/connect.mdx";
-import Sdk from "../../documents/sdk.mdx";
-import Platform from "../../documents/platform.mdx";
-import Operations from "../../documents/operations.mdx";
-import "../../styles/docs.css";
-
-const navigationGroups = [
-  {
-    label: "はじめる",
-    sections: [
-      ["install", "インストール"],
-      ["quickstart", "管理者を登録"],
-      ["canvas", "プロジェクトと最初のWeb"],
-      ["deploy", "ソースと変更を適用"],
-      ["revisions", "変更とリビジョン"],
-    ],
-  },
-  {
-    label: "接続・データ",
-    sections: [
-      ["github", "GitHubデプロイ"],
-      ["environments", "EnvironmentとPreview"],
-      ["variables", "変数とSecret"],
-      ["network", "Networkと公開"],
-      ["resources", "DatabaseとVolume"],
-    ],
-  },
-  {
-    label: "開発者向け",
-    sections: [
-      ["cli", "CLIと設定ファイル"],
-      ["bindings", "Bindingsと生成コード"],
-      ["rpc", "Service Binding RPC"],
-    ],
-  },
-  {
-    label: "Platform",
-    sections: [
-      ["groups", "Groupと権限"],
-      ["data", "データと自動化"],
-      ["runtime", "Runtime"],
-      ["extensions", "拡張サービス"],
-    ],
-  },
-  {
-    label: "運用",
-    sections: [
-      ["team", "チームと承認"],
-      ["operations", "監視と操作"],
-      ["recovery", "バックアップと復旧"],
-      ["host", "ホストの保守"],
-    ],
-  },
-] as const;
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { docs, docPath } from "../../lib/docs-navigation.ts";
 ---
 
-<BaseLayout title="Docs | Knotplane" description="Knotplaneでアプリを構成、デプロイ、接続、運用するためのガイド。">
-  <header class="docs-header">
-    <Brand />
-    <a class="back-link" href="/">ホームへ戻る <span aria-hidden="true">↗</span></a>
-  </header>
-  <div class="docs-shell">
-    <aside class="docs-nav" id="contents" aria-label="ドキュメント目次">
-      <p class="eyebrow">DOCUMENTATION</p>
-      <h1>使い方</h1>
-      <nav class="docs-nav-scroll">
-        {navigationGroups.map(({ label, sections }) => (
-          <section class="docs-nav-group" aria-labelledby={`nav-${sections[0][0]}`}>
-            <h2 id={`nav-${sections[0][0]}`}>{label}</h2>
-            <ul>
-              {sections.map(([id, sectionLabel]) => <li><a href={`#${id}`}>{sectionLabel}</a></li>)}
-            </ul>
-          </section>
-        ))}
-      </nav>
-    </aside>
-    <main class="docs-main">
-      <a class="docs-back-to-contents" href="#contents">目次へ戻る</a>
-      <Guide />
-      <Deploy />
-      <Connect />
-      <Sdk />
-      <Platform />
-      <Operations />
-      <footer class="docs-footer"><a href="/">Knotplane</a></footer>
-    </main>
+<DocsLayout title="ドキュメント" description="Knotplaneの導入から運用まで、目的に合ったガイドを選べます。">
+  <div class="docs-entry-grid">
+    {docs.map(({ slug, label, description, sections }) => (
+      <section class="docs-entry">
+        <h2><a href={docPath(slug)}>{label} <span aria-hidden="true">→</span></a></h2>
+        <p>{description}</p>
+        <ul>
+          {sections.map(([id, section]) => <li id={id}><a class="docs-anchor-link" href={`${docPath(slug)}#${id}`}>{section}</a></li>)}
+        </ul>
+      </section>
+    ))}
   </div>
-  <script is:inline>
-    for (const button of document.querySelectorAll("[data-copy-command]")) {
-      button.addEventListener("click", async () => {
-        const command = button.dataset.copyCommand;
-        const status = button.parentElement?.querySelector(".copy-status");
-        if (!command || !status) return;
-        try {
-          if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
-          await navigator.clipboard.writeText(command);
-          status.textContent = "コピーしました";
-        } catch {
-          status.textContent = "コピーできません。コマンドを選択してコピーしてください。";
-        }
-      });
-    }
+  <script>
+    // Keep inbound /docs/#section bookmarks working; the index links are the no-JS fallback.
+    const routeLegacyAnchor = () => {
+      const target = document.getElementById(window.location.hash.slice(1))?.querySelector<HTMLAnchorElement>("a.docs-anchor-link");
+      if (target) window.location.replace(target.href);
+    };
+    routeLegacyAnchor();
+    window.addEventListener("hashchange", routeLegacyAnchor);
   </script>
-</BaseLayout>
+</DocsLayout>

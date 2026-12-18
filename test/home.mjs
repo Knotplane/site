@@ -3,12 +3,11 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const html = await readFile(fileURLToPath(new URL("../dist/index.html", import.meta.url)), "utf8");
-const docsHtml = await readFile(fileURLToPath(new URL("../dist/docs/index.html", import.meta.url)), "utf8");
 const guide = await readFile(fileURLToPath(new URL("../src/documents/guide.mdx", import.meta.url)), "utf8");
 
 assert.match(html, /href="https:\/\/github\.com\/Knotplane"/, "the built page must link to the official GitHub organization");
 assert.match(html, /href="#install"/, "the built page must expose an in-page installation CTA");
-assert.match(html, /href="\/docs\/#install"/, "the built page must link to the installation guide");
+assert.match(html, /href="\/docs\/start\/#install"/, "the built page must link to the installation guide");
 assert.match(html, /\bid="install"/, "the built page must contain the installation section");
 
 const decodeHtml = (value) => value
@@ -27,12 +26,13 @@ const codeElements = [...renderedText.matchAll(/<code(?:\s[^>]*)?>([\s\S]*?)<\/c
 assert.ok(codeElements.includes(publicInstallCommand), "the LP must use the documented public VPS command");
 assert.ok(codeElements.includes(localInstallCommand), "the LP must use the documented local-only command");
 
-assert.match(html, /href="\/docs\/#vm-hosts"/, "the landing page must offer the VM hosting guide");
-const docsIds = new Set([...docsHtml.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
-const docsLinks = [...html.matchAll(/href="\/docs\/#([^"#]+)"/g)].map(([, id]) => id);
+assert.match(html, /href="\/docs\/start\/#vm-hosts"/, "the landing page must offer the VM hosting guide");
+const docsLinks = [...html.matchAll(/href="(\/docs\/[a-z]+\/)#([^"#]+)"/g)];
 assert.ok(docsLinks.length > 0, "the LP must link to at least one documented section");
-for (const id of new Set(docsLinks)) {
-  assert.ok(docsIds.has(id), `LP documentation link #${id} must point to an existing docs section`);
+for (const [, path, id] of docsLinks) {
+  const docsHtml = await readFile(new URL(`../dist${path}index.html`, import.meta.url), "utf8");
+  assert.ok(docsHtml.includes(`id="${id}"`), `LP documentation link ${path}#${id} must point to an existing docs section`);
 }
+
 
 process.stdout.write(`home landing page test passed for ${new Set(docsLinks).size} docs links\n`);

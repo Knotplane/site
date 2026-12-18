@@ -1,9 +1,9 @@
 <section className="doc-section" id="groups">
-  <div className="section-heading"><span>14</span><h3>Groupで機能と権限の範囲を決める</h3></div>
+  <div className="section-heading"><h2>Groupで機能と権限の範囲を決める</h2></div>
 
-  <p>Queue、Micro Database、WorkerなどのPlatform機能は、必ずEnvironment内の<strong>Group</strong>に所属します。Groupはアプリのテナント、短期検証、バックグラウンド処理といった単位で作ります。OSやDockerの隔離単位ではありません。通常のServiceとPostgreSQL/Valkeyは、先に<a href="#resources">ServiceとResource</a>で作成してください。</p>
+  <p>Queue、Micro Database、WorkerなどのPlatform機能は、必ずEnvironment内の<strong>Group</strong>に所属します。Groupはアプリのテナント、短期検証、バックグラウンド処理といった単位で作ります。OSやDockerの隔離単位ではありません。通常のServiceとPostgreSQL/Valkeyは、先に<a href="/docs/connect/#resources">ServiceとResource</a>で作成してください。</p>
 
-  <h4>画面で最初のGroupとQueueを試す</h4>
+  <h3>画面で最初のGroupとQueueを試す</h3>
 
   <ol>
     <li>Canvasで対象Environmentを選び、左側の<strong>運用</strong>を開きます。</li>
@@ -14,7 +14,7 @@
 
   <p>この一連の操作で、Groupの選択、Queue作成、送信、leaseつき受信、ackまで確認できます。Queueは少なくとも一回配信されるため、実アプリの処理側も同じ入力を複数回受けても安全になるよう実装します。</p>
 
-  <h4>最初のGroupを作る</h4>
+  <h3>最初のGroupを作る</h3>
 
   <p>基本操作は画面の<strong>運用</strong>で行えます。CanvasにGroupのノードは置きません。上部のGroup選択で操作対象を切り替えます。自動化やスクリプトから同じ操作を行うときはCLI/SDK/APIを使います。次は<code>development</code>環境に、注文処理用のGroupを作るCLI例です。実行結果の<code>id</code>を、以後の<code>GROUP_ID</code>として使います。</p>
 
@@ -24,13 +24,13 @@
   npm run knotplane -- group list --environment development
   ```
 
-  <p>名前は小文字の英数字とハイフンで付けます。期限を付ける検証用Groupには、Unixミリ秒の<code>expiresAt</code>を指定します。期限切れまたは削除したGroupでは、所有するPlatformリソース、Capability、共有が順に無効化・削除されます。削除前に必要なデータは<a href="#recovery">バックアップと復旧</a>の手順で保全してください。</p>
+  <p>名前は小文字の英数字とハイフンで付けます。期限を付ける検証用Groupには、Unixミリ秒の<code>expiresAt</code>を指定します。期限切れまたは削除したGroupでは、所有するPlatformリソース、Capability、共有が順に無効化・削除されます。削除前に必要なデータは<a href="/docs/operations/#recovery">バックアップと復旧</a>の手順で保全してください。</p>
 
-  <h4>Serviceへ最小権限を渡す</h4>
+  <h3>Serviceへ最小権限を渡す</h3>
 
   <p>アプリからPlatform APIを呼ぶときは、ownerのログイン情報を渡しません。画面の<strong>運用</strong>の「Capability」で利用者、許可、時間を選んで発行します。対象Serviceだけをaudienceにし、必要な<code>domain.action</code>だけを許可する期限付きtokenを一度発行します。token本体は発行時にしか表示されません。標準出力、リポジトリ、ブラウザの保存領域へ残さず、直ちにアプリの安全なSecret保管先へ渡してください。</p>
 
-  <h4>CLIでCapabilityを発行する</h4>
+  <h3>CLIでCapabilityを発行する</h3>
 
   <p><code>expiresAt</code>は実行時点から1年以内のUnixミリ秒です。次は1時間後を指定します。<code>SERVICE_ID</code>は対象ServiceのUUIDに置き換えてください。</p>
 
@@ -42,7 +42,7 @@
 
   <p>不要になったtokenは<code>grant revoke</code>で即時失効します。Group間でリソースを共有する場合も、同じEnvironment内で、所有Groupが対象Group、リソース種別、操作、期限を明示した<code>grant share</code>を発行します。受け側に所有権は移りません。共有元または共有先のGroupを削除すると共有は失効します。</p>
 
-  <h4>復元用のSnapshot</h4>
+  <h3>復元用のSnapshot</h3>
 
   <p>画面では<strong>運用</strong>タブのSnapshotで保持期間を選び、「Snapshotを作成」します。復元するときは、先に<strong>＋ Group</strong>から復元専用のGroupを作ります。Snapshotの「別Groupへ復元」を押し、その<strong>新しい空のGroup</strong>を選んで承認します。現在のGroup、既にresourceを作ったGroup、別Environmentには戻せません。</p>
 
@@ -52,13 +52,13 @@
 </section>
 
 <section className="doc-section" id="data">
-  <div className="section-heading"><span>15</span><h3>データ、イベント、定期処理を使う</h3></div>
+  <div className="section-heading"><h2>データ、イベント、定期処理を使う</h2></div>
 
-  <p>ここで扱うのは、Group内で完結する軽量なPlatformデータ機能です。アプリの主データベースがPostgreSQLやMySQLなら、まず<a href="#resources">managed database</a>を使ってください。Platform機能はすべてCLIの<code>platform &lt;domain&gt; &lt;action&gt;</code>でも実行できます。</p>
+  <p>ここで扱うのは、Group内で完結する軽量なPlatformデータ機能です。アプリの主データベースがPostgreSQLやMySQLなら、まず<a href="/docs/connect/#resources">managed database</a>を使ってください。Platform機能はすべてCLIの<code>platform &lt;domain&gt; &lt;action&gt;</code>でも実行できます。</p>
 
   <p>画面では<strong>運用</strong>の<strong>データ</strong>からDatabase、Document、Bucket、Static Site、S3 Object Storageを作成します。作成したDatabase/Document/Bucketは一覧の「追加」から1件の書き込みを試せます。Static Siteは「追加」ではなく「公開」を選び、表示された<strong>公開URL</strong>を開いて確認します。S3はStoreを作成してからObject keyとファイルを指定してアップロードし、一覧の「開く」で確認します。</p>
 
-  <h4>Micro Database、Document、Bucket、Static Site</h4>
+  <h3>Micro Database、Document、Bucket、Static Site</h3>
 
   <p><code>database</code>はGroupごとに分離されたSQLiteベースの小規模データ、<code>document</code>はJSONコレクション、<code>bucket</code>はbase64urlのバイト列を扱います。作成後にテーブルまたはコレクションの浅いschemaと必要なscalar indexを宣言し、revisionを使って更新します。SQL、任意のスキーマ変更、ホストファイルへのアクセスは使えません。</p>
 
@@ -71,7 +71,7 @@
 
   <p>Documentの検索は等価filter、Bucketのobject keyは検証済みの名前だけが対象です。値とobjectは各1 MiBまでです。Static Siteは<code>site create</code>、<code>site publish</code>で作成します。公開は専用のcookieを持たないSite originで行われ、最大256ファイル、1ファイル1 MiBです。管理画面のoriginに静的成果物を載せる用途ではありません。</p>
 
-  <h4>QueueとCron</h4>
+  <h3>QueueとCron</h3>
 
   <p>非同期処理は、Queueを作成してからCronやServiceからメッセージを送ります。受信は少なくとも一回の配信です。処理側はidempotency keyを使い、重複があっても同じ結果になるよう実装してください。ackしなかったleaseは戻り、5回失敗したメッセージはdead letterになります。</p>
 
@@ -86,7 +86,7 @@
 
   <p>Cronは5フィールド式です。<code>cron run</code>で本番の時刻を待たずに明示実行してから、<code>cron list</code>で状態を確認できます。Queueは最大10,000件、本文は256 KiBという現在の単一ホスト実装の上限があります。</p>
 
-  <h4>Event StreamとPipeline</h4>
+  <h3>Event StreamとPipeline</h3>
 
   <p>イベントを複数の処理者へ届けるなら<code>streams</code>を使います。Streamにschemaと保持期間を定義し、各subscriberは独立したoffsetを持ちます。<code>consume</code>だけではoffsetは進みません。成功したsequenceを<code>ack</code>し、必要なときだけ<code>replay</code>します。保持期間を過ぎたイベントはreplayできません。</p>
 
@@ -94,25 +94,25 @@
 
   <p>画面の<strong>Events</strong>では「ストリームを作成」後に各ストリームの「イベントを送信」でJSONを投入します。結果を保存したい場合は、先に<strong>データ</strong>でDocumentまたはBucketを作り、Eventsの「パイプラインを作成」で出力先を選びます。「分析」で対象Pipelineを選ぶと、分単位の件数を表示できます。</p>
 
-  <h4>ActorとWorkflow</h4>
+  <h3>ActorとWorkflow</h3>
 
   <p>状態をkey単位で更新し、alarmを予約する処理には<code>actor</code>を使います。更新にrevisionを添えて競合を検出してください。複数ステップのQueue送信、待機、完了を記録して再開したい処理には<code>workflow</code>を使います。Workflowのstepは失敗時に上限まで再試行されます。長時間の任意コードをControl Planeで走らせる機能ではないため、実際の処理者はQueueを消費するServiceまたはWorkerに置きます。</p>
 </section>
 
 <section className="doc-section" id="runtime">
-  <div className="section-heading"><span>16</span><h3>信頼したコードを短時間だけ実行する</h3></div>
+  <div className="section-heading"><h2>信頼したコードを短時間だけ実行する</h2></div>
 
-  <p>Worker、Session、Sandboxは、プロジェクトownerが信頼した少量のコードを実行するためのPlatform機能です。利用者が送ったコードを実行する基盤や、常時稼働するWebサーバーではありません。通常のWeb/Bot/Jobは<a href="#deploy">Serviceのデプロイ</a>を使います。</p>
+  <p>Worker、Session、Sandboxは、プロジェクトownerが信頼した少量のコードを実行するためのPlatform機能です。利用者が送ったコードを実行する基盤や、常時稼働するWebサーバーではありません。通常のWeb/Bot/Jobは<a href="/docs/deploy/#deploy">Serviceのデプロイ</a>を使います。</p>
 
   <p>画面では<strong>運用</strong>の<strong>実行</strong>を開きます。「Worker」でコードと有効時間を入れて登録し、一覧の「実行」で結果を確認できます。「Session」ではファイル、Sandbox、静的Preview、Workerを関連付けた動的サイトを管理します。表示された実行結果やPreview URLを確認してから、不要なWorkerやSessionは停止・終了します。</p>
 
-  <h4>Worker、Function、App Tool</h4>
+  <h3>Worker、Function、App Tool</h3>
 
   <p><code>worker create</code>ではJavaScript、または制限された単一handlerのTypeScriptを登録します。sourceはCLI/SDKがbase64urlで渡します。revisionは不変で、<code>worker run</code>では実行するrevisionを指定できます。Workerはネットワーク、Docker socket、host mount、Serviceの資格情報を持たない短命コンテナで実行されます。</p>
 
   <p>名前付きの一回実行入口は<code>function</code>、あらかじめ固定したDocument/Bucket操作をWorkerへ渡す最小権限の入口は<code>app-tool</code>です。App Toolは対象resourceと許可actionを固定し、Workerが任意のresourceやネットワーク先を選べるようにはしません。Workerの並行実行は1〜8、Group全体でも最大8です。実行回数と計測可能なCPU・メモリ・通信量は<code>usage list</code>で確認できます。</p>
 
-  <h4>Session、Sandbox、Preview</h4>
+  <h3>Session、Sandbox、Preview</h3>
 
   <p>Sessionには検証用のファイルを置き、期限を付けます。小さなbuildまたはtestを実行するには、Sessionを作成し、許可されたargv形式でSandboxを実行します。画面ではSessionの「ファイル」で<code>package.json</code>などを保存し、「Sandbox」から<code>npm run test</code>、<code>npm run build</code>、または<code>{`node --test test.mjs`}</code>を選びます。shell文字列、絶対パス、親ディレクトリへの移動、任意の実行ファイルは拒否されます。Sandboxにはネットワークもパッケージ導入もないため、依存済みの小さなプロジェクトで使います。</p>
 
@@ -125,7 +125,7 @@
 
   <p>成功時だけ、宣言した新規artifactがSessionに保存されます。Sandbox後のPreviewは公開する<code>paths</code>を明示し、<code>index.html</code>を含めます。ソース、<code>package.json</code>、Sandbox logは指定しない限り公開されません。1 Sessionは最大64ファイル、合計128 KiBで、出力は64 KiBまでです。Preview URLはSessionの期限またはcloseで失効します。</p>
 
-  <h4>HTTP SnapshotとDynamic Site</h4>
+  <h3>HTTP SnapshotとDynamic Site</h3>
 
   <p>Sessionのtrusted Workerなら、<code>session httpPreview</code>で承認済みの<code>node</code>または<code>npm run</code>を一度だけ起動し、コンテナ内の<code>127.0.0.1</code>から1回取得した結果を静的Previewにできます。ライブ開発URLや汎用proxyではありません。</p>
 
@@ -133,13 +133,13 @@
 </section>
 
 <section className="doc-section" id="extensions">
-  <div className="section-heading"><span>17</span><h3>設定、AI、外部連携を追加する</h3></div>
+  <div className="section-heading"><h2>設定、AI、外部連携を追加する</h2></div>
 
-  <p>この章の機能はすべてGroupに限定されます。Serviceの環境変数とは別の仕組みなので、環境変数の設定は<a href="#variables">共有変数</a>を参照してください。</p>
+  <p>この章の機能はすべてGroupに限定されます。Serviceの環境変数とは別の仕組みなので、環境変数の設定は<a href="/docs/connect/#variables">共有変数</a>を参照してください。</p>
 
   <p>画面の<strong>Config</strong>、<strong>AI</strong>、<strong>Media</strong>、<strong>Events</strong>は、いずれも上部のGroup選択に対して操作します。対象Groupを誤ると別のデータや設定が作られるため、作成前に名前と期限を確認してください。画面にない一括処理、アプリからの呼び出し、CI連携はCLI/SDK/APIを使います。</p>
 
-  <h4>SecretとFeature Flag</h4>
+  <h3>SecretとFeature Flag</h3>
 
   <p>実行中のServiceからだけ読ませる短期値は<code>secrets</code>、再デプロイなしで切り替える機能は<code>flags</code>を使います。画面の<strong>Config</strong>では、稼働中の対象Serviceを選んで「シークレットを作成」または「機能フラグを作成」を使います。Secretの値は作成・rotate時だけ画面に入力でき、一覧や監査ログには出ません。CLIでは値を標準入力だけで渡します。読めるのは対象Serviceの<code>secrets.read</code> Capabilityを持つ呼び出しだけです。</p>
 
@@ -153,19 +153,19 @@
 
   <p>Flagは特定subjectのtarget指定、または安定した割合配布ができます。<code>enabled</code>をfalseにすると即時停止します。Secretをrotateすると前versionはただちに無効になります。どちらもGroupをSnapshotしても値やService identityはコピーされません。</p>
 
-  <h4>AI GatewayとVector Search</h4>
+  <h3>AI GatewayとVector Search</h3>
 
   <p>画面の<strong>AI</strong>で「プロバイダーを登録」を選び、名前、接続先、APIキー、model、region、RPM、予算を設定します。<code>ai configure</code>でもOpenAIまたはAzure OpenAIの名前付きbindingを作れます。資格情報はKnotplane vaultに置かれ、アプリには出ません。表示される利用額は設定値にもとづく上限管理であり、providerの請求額そのものではありません。providerの保持やリージョン条件も別途確認してください。</p>
 
   <p><code>vectors</code>はGroup内の小規模な正確なcosine検索です。作成時にdimension、ベクトル数と容量の上限を決め、namespaceと浅いmetadata filterで絞り込みます。大規模な近似検索や外部vector providerを想定した機能ではありません。AIの設定変更、S3 providerを含む設定は資格情報を含み得るため、JSONをargvやファイルに書かず<code>{`--stdin`}</code>で渡してください。</p>
 
-  <h4>S3、画像、Browser</h4>
+  <h3>S3、画像、Browser</h3>
 
   <p><code>s3</code>はGroupに固定したobject storageの接続と短命のpresigned URLを扱います。まず<code>s3 create</code>で名前、容量、必要ならversioningを決め、アプリには特定の<code>s3.*</code>操作だけをCapabilityで渡します。local storeはobjectごとに64 MiBまでで、PUT・GET・list・delete・multipartはpresigned URLで行います。versioningを有効にしたPUTは過去versionも容量として課金対象になるので、保持量を確認してください。外部S3互換providerはHTTPS endpoint、bucket、prefix、資格情報を<code>{`--stdin`}</code>で設定します。外部bucket自体はGroup削除時にも削除されません。</p>
 
   <p>画像処理とBrowserは同じGroupのlocal S3 objectを入力にします。画面の<strong>Media</strong>で保存先、変換元と出力先のkey、形式を選んで変換します。Browserは保存済みHTMLまたはallowlist済みHTTPS URLを指定し、画像またはPDFを同じStoreへ出力します。処理後は<strong>データ</strong>のS3一覧でObjectを開き、生成物を確認します。公開URLや任意サイトのスクレイピングを許可する機能ではありません。</p>
 
-  <h4>公開Route、Rate Limit、Cache、Scale</h4>
+  <h3>公開Route、Rate Limit、Cache、Scale</h3>
 
   <p>public Web Serviceの前段を制御するには<code>access</code>、<code>rate-limits</code>、<code>http-cache</code>を使います。Route policyは対象Serviceとpath prefixに対してpublicまたはmemberを設定します。member routeの短命bearer tokenは<code>access issue</code>で発行し、Knotplaneの管理cookieを利用者へ渡さないログイン・SSO連携で配布してください。</p>
 
@@ -173,7 +173,7 @@
 
   <p>statelessなpublic Web Serviceは<code>scale configure</code>で0〜16 replicaとidle timeoutを設定できます。volume、Bot、Resource、private link経由のServiceには使えません。Route policyとscale-to-zeroは同じingressの所有者になるため、同時には設定できません。切り替えるときは、まず意図して既存policyを削除し、通常の公開routeに戻ったことを確認してから次を設定します。</p>
 
-  <h4>Template、Plugin、Provider、Mail</h4>
+  <h3>Template、Plugin、Provider、Mail</h3>
 
   <p>繰り返し使う構成は<code>template catalog</code>でbundled catalogを確認し、<code>template createFromCatalog</code>でGroup内のtemplateにします。templateを<code>plan</code>すると通常のChangeが作られるため、内容を確認してから承認・適用します。literal variableはtemplateへ保存できません。</p>
 

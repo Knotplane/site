@@ -1,5 +1,5 @@
 <section className="doc-section" id="cli">
-  <div className="section-heading"><span>11</span><h3>CLIで構成を管理する</h3></div>
+  <div className="section-heading"><h2>CLIで構成を管理する</h2></div>
 
   <p>画面だけでなく、構成をリポジトリの `knotplane.config.json` として管理できます。ここでは SDK checkout の `sdk` で実行する形を統一して使います。グローバルにCLIを入れている場合は、以降の `npm run knotplane --` を `knotplane` に置き換えられます。SDKの実行にはNode.js 24以上が必要です。</p>
 
@@ -11,7 +11,7 @@ npm run build
 npm run knotplane -- help
 ~~~
 
-  <h4>ログイン先を明示する</h4>
+  <h3>ログイン先を明示する</h3>
 
   <p>既定のControl APIは `http://127.0.0.1:4310/api/v1` です。VPSへSSHトンネルを開いているPCでは、この既定値のままで使えます。別のControl Planeでは各コマンドに `--url` を付けるか、環境変数 `KNOTPLANE_URL` にAPI URLを設定します。URL末尾は `/api/v1` です。</p>
 
@@ -29,9 +29,9 @@ npm run knotplane -- state
 npm run knotplane -- logout
 ~~~
 
-  <h4>設定を作り、ローカルで確かめる</h4>
+  <h3>設定を作り、ローカルで確かめる</h3>
 
-  <p>アプリのリポジトリで `init` を実行すると、Web、PostgreSQL、Valkeyを含む出発点を作れます。すでにファイルがある場合は上書きしません。設定には秘密値を入れず、共有変数の実値は<a href="#variables">共有変数</a>で設定します。</p>
+  <p>アプリのリポジトリで `init` を実行すると、Web、PostgreSQL、Valkeyを含む出発点を作れます。すでにファイルがある場合は上書きしません。設定には秘密値を入れず、共有変数の実値は<a href="/docs/connect/#variables">共有変数</a>で設定します。</p>
 
 ~~~sh
 cd /path/to/sdk
@@ -48,7 +48,7 @@ npm run knotplane -- dev --file /path/to/your-app/knotplane.config.json --run \
 
   <p>`--run` は指定したargvだけをローカルで起動し、Resource Bindingにはloopback用の接続URLを入れます。PostgreSQL、Valkeyなどは別途ローカルで起動しておく必要があります。これは本番のデータやResourceを取得しません。</p>
 
-  <h4>対象Environmentを固定する</h4>
+  <h3>対象Environmentを固定する</h3>
 
   <p>毎回ProjectとEnvironmentを指定する代わりに、作業ディレクトリを一つのEnvironmentへリンクできます。`.knotplane/link.json` はControl URLとIDを保存するローカルファイルなので、通常はGitへ追加しません。`env pull` で取得できるのは変数名とscopeだけで、Secretや変数の値はPCへ読み出されません。</p>
 
@@ -62,7 +62,7 @@ printf '%s' "$API_TOKEN" | npm run knotplane -- env push .knotplane/environment.
 unset API_TOKEN
 ~~~
 
-  <h4>差分を確認して反映する</h4>
+  <h3>差分を確認して反映する</h3>
 
   <p>通常は `plan` でResourceとServiceの差分をJSONで確認し、`deploy` を実行します。保護されたEnvironmentでは `deploy` はChangeを作るところで止まります。IDを確認して承認と適用を行ってください。開発Environmentでは、通常のデプロイは完了または失敗まで待ちます。</p>
 
@@ -76,7 +76,7 @@ npm run knotplane -- changes approve CHANGE_ID
 npm run knotplane -- changes apply CHANGE_ID
 ~~~
 
-  <p>反映後は `logs`、`restart`、`rollback` を使えます。同じ名前のServiceが複数のProjectやEnvironmentにある場合、CLIは推測しません。必ず両方の絞り込みを付けます。ログ、再起動、ロールバックの判断は<a href="#revisions">デプロイとrevision</a>、ホスト障害は<a href="#recovery">確認と復旧</a>も参照してください。</p>
+  <p>反映後は `logs`、`restart`、`rollback` を使えます。同じ名前のServiceが複数のProjectやEnvironmentにある場合、CLIは推測しません。必ず両方の絞り込みを付けます。ログ、再起動、ロールバックの判断は<a href="/docs/deploy/#revisions">デプロイとrevision</a>、ホスト障害は<a href="/docs/operations/#recovery">確認と復旧</a>も参照してください。</p>
 
 ~~~sh
 npm run knotplane -- logs api --project shop --environment production --tail 200
@@ -90,7 +90,7 @@ npm run knotplane -- restart api --project shop --environment production
 # npm run knotplane -- rollback api --project shop --environment production
 ~~~
 
-  <p>日々の確認には `metrics`、`audit`、サービスの限定診断にはowner向けの `console` と `tunnel` もあります。consoleのコマンドはshell文字列ではなくJSON argvだけを受け付けます。tunnelは短時間だけPCのloopbackへ通すためのものです。公開URLの代わりにしたり、tokenを保存したりしないでください。Teamの招待、権限、監査は<a href="#operations">運用とアクセス管理</a>、バックアップは<a href="#recovery">確認と復旧</a>を参照してください。</p>
+  <p>日々の確認には `metrics`、`audit`、サービスの限定診断にはowner向けの `console` と `tunnel` もあります。consoleのコマンドはshell文字列ではなくJSON argvだけを受け付けます。tunnelは短時間だけPCのloopbackへ通すためのものです。公開URLの代わりにしたり、tokenを保存したりしないでください。Teamの招待、権限、監査は<a href="/docs/operations/#operations">運用とアクセス管理</a>、バックアップは<a href="/docs/operations/#recovery">確認と復旧</a>を参照してください。</p>
 
 ~~~sh
 npm run knotplane -- metrics
@@ -99,7 +99,7 @@ npm run knotplane -- console api --command-json '["node","--version"]'
 npm run knotplane -- tunnel api --port 3000
 ~~~
 
-  <h4>構成を持ち運び、差分を検出する</h4>
+  <h3>構成を持ち運び、差分を検出する</h3>
 
   <p>`export` はService、Resource、Binding、limitsなどの非秘密の希望構成を書き出します。変数値、Secret、セッション、Capability、実行時credentialは含みません。`drift` はファイルと選択中のEnvironmentを比較するだけです。`import` も通常のChangeとして処理され、`--apply` を付けるまで反映しません。対象Environmentが保護されている場合は、さらにChangeの承認と適用が必要です。</p>
 
@@ -110,9 +110,9 @@ npm run knotplane -- import knotplane.export.json
 npm run knotplane -- import knotplane.export.json --apply
 ~~~
 
-  <h4>SDK、API、MCPの使い分け</h4>
+  <h3>SDK、API、MCPの使い分け</h3>
 
-  <p>`@knotplane/sdk` の `ControlClient` は、管理用NodeプログラムからControl APIを呼ぶためのClientです。ownerのパスワード、session cookie、Capability tokenをブラウザやServiceイメージへ埋め込む用途には使いません。日常的な運用にはCLIを使い、アプリからPlatformを呼ぶ場合は<a href="#groups">GroupのCapability</a>を発行して、必要な `domain.action` だけを許可します。</p>
+  <p>`@knotplane/sdk` の `ControlClient` は、管理用NodeプログラムからControl APIを呼ぶためのClientです。ownerのパスワード、session cookie、Capability tokenをブラウザやServiceイメージへ埋め込む用途には使いません。日常的な運用にはCLIを使い、アプリからPlatformを呼ぶ場合は<a href="/docs/platform/#groups">GroupのCapability</a>を発行して、必要な `domain.action` だけを許可します。</p>
 
   <p>AIツールから読み取り操作をさせる場合はstdio MCP serverを起動します。既定ではEnvironment、Service、Resourceの読み取りだけです。`--allow-propose` を付けるとChangeの提案もできますが、承認と適用はMCP経由ではできません。標準出力はJSON-RPC専用なので、同じプロセスへ人向けのログを出さないでください。</p>
 
@@ -123,9 +123,9 @@ npm run knotplane -- mcp --environment development --group GROUP_ID --allow-prop
 </section>
 
 <section className="doc-section" id="bindings">
-  <div className="section-heading"><span>12</span><h3>設定とBindingをアプリへつなぐ</h3></div>
+  <div className="section-heading"><h2>設定とBindingをアプリへつなぐ</h2></div>
 
-  <p>設定はProjectの希望状態です。Resourceの論理名、Serviceの種類、実行元、公開port、Bindingを一緒に書けます。以下はAPI、Worker、DB、Cacheを含む実用的な最小例です。`image` と `git` は各Serviceでちょうど一方だけを指定します。Gitの詳細は<a href="#github">GitHubからデプロイする</a>を参照してください。</p>
+  <p>設定はProjectの希望状態です。Resourceの論理名、Serviceの種類、実行元、公開port、Bindingを一緒に書けます。以下はAPI、Worker、DB、Cacheを含む実用的な最小例です。`image` と `git` は各Serviceでちょうど一方だけを指定します。Gitの詳細は<a href="/docs/connect/#github">GitHubからデプロイする</a>を参照してください。</p>
 
 ~~~json
 {
@@ -157,7 +157,7 @@ npm run knotplane -- mcp --environment development --group GROUP_ID --allow-prop
 }
 ~~~
 
-  <h4>Serviceの種類と実行元</h4>
+  <h3>Serviceの種類と実行元</h3>
 
   <ul>
     <li><strong>web</strong> は `port` が必須です。必要なら最大20個の `domains` を指定します。</li>
@@ -166,15 +166,15 @@ npm run knotplane -- mcp --environment development --group GROUP_ID --allow-prop
     <li><strong>image</strong> はAgentが利用できるイメージ名です。<strong>git</strong> ではHTTPSのGit URL、任意のref、subdirectoryを指定します。プライベートregistryとbuild secretの設定はAgent側で管理され、Service設定やControl stateへは保存されません。</li>
   </ul>
 
-  <h4>Resource、変数、永続Volume</h4>
+  <h3>Resource、変数、永続Volume</h3>
 
-  <p>Resource Bindingのキーはアプリ内の環境変数名、値はこの設定のResource論理名です。Knotplaneは実行時にURLを注入します。接続文字列やDBパスワードを設定ファイルへ書きません。共有変数はProject → Environment → Serviceの順に解決され、既存revisionへは自動で反映されません。値の設定とscopeは<a href="#variables">共有変数</a>を参照してください。</p>
+  <p>Resource Bindingのキーはアプリ内の環境変数名、値はこの設定のResource論理名です。Knotplaneは実行時にURLを注入します。接続文字列やDBパスワードを設定ファイルへ書きません。共有変数はProject → Environment → Serviceの順に解決され、既存revisionへは自動で反映されません。値の設定とscopeは<a href="/docs/connect/#variables">共有変数</a>を参照してください。</p>
 
-  <p>VolumeはServiceごとの名前付き永続Volumeで、絶対パスに最大16個をmountできます。宣言を削除しても既存データは削除されず、後続revisionから外れるだけです。バックアップ、検証、別Environmentへの復元手順は<a href="#recovery">確認と復旧</a>に従います。</p>
+  <p>VolumeはServiceごとの名前付き永続Volumeで、絶対パスに最大16個をmountできます。宣言を削除しても既存データは削除されず、後続revisionから外れるだけです。バックアップ、検証、別Environmentへの復元手順は<a href="/docs/operations/#recovery">確認と復旧</a>に従います。</p>
 
   <p>`preDeploy` は新しいrevisionを起動する前に実行する一つのargvコマンドです。シェル文字列ではないため `&&`、変数展開、pipeは使えません。Service更新時に省略すると現在の設定を保持します。解除したい場合は `"preDeploy": []` を明記します。migrationが失敗したらrevisionの切り替え前に失敗として扱われるため、再実行できるmigrationにしてください。</p>
 
-  <h4>生成した型付きBindingを使う</h4>
+  <h3>生成した型付きBindingを使う</h3>
 
   <p>設定を反映する前後に、ServiceごとにBindingファイルを生成します。Serviceが一つしかない設定では `--service` は不要です。複数ある場合は必須です。生成ファイルは生成物として扱い、手で編集しません。</p>
 
@@ -203,9 +203,9 @@ await dispose();
 
   <p>PostgreSQLのDrizzle adapterは同梱の `pg` を使います。MySQL/MariaDBなら `@knotplane/drizzle/mysql` とアプリ側の `mysql2`、SQLiteなら `@knotplane/drizzle/sqlite` と `better-sqlite3` が必要です。migrationファイルの管理とmigration実行はアプリの責任です。</p>
 
-  <h4>FrontendからBackendへ安全に呼ぶ</h4>
+  <h3>FrontendからBackendへ安全に呼ぶ</h3>
 
-  <p>Web Serviceを明示してURLを注入したいときは、Resourceと同じ `bindings` に `&#123; "service": "api" &#125;` を書きます。接続先は同じEnvironmentのweb Serviceだけです。生成された `services.API.fetch()` は先頭が `/` の相対パスだけを受け付け、CookieとAuthorization headerを転送しません。HTTP redirectもエラーになります。Private DNSを直接使う場合も、この制限を理解した上で<a href="#network">Private Network</a>の規則に従ってください。</p>
+  <p>Web Serviceを明示してURLを注入したいときは、Resourceと同じ `bindings` に `&#123; "service": "api" &#125;` を書きます。接続先は同じEnvironmentのweb Serviceだけです。生成された `services.API.fetch()` は先頭が `/` の相対パスだけを受け付け、CookieとAuthorization headerを転送しません。HTTP redirectもエラーになります。Private DNSを直接使う場合も、この制限を理解した上で<a href="/docs/connect/#network">Private Network</a>の規則に従ってください。</p>
 
 ~~~json
 "frontend": {
@@ -223,15 +223,15 @@ const response = await services.API.fetch("/health");
 if (!response.ok) throw new Error("API is unavailable");
 ~~~
 
-  <div className="callout"><strong>反映前の確認</strong><br />設定を変えたら `plan` を確認し、`generate` を再実行してアプリをbuildします。Bindingのaliasを変えたのに生成ファイルを更新しないと、型や起動時の検証で失敗します。Resourceの種別、pool、接続方式の制約は<a href="#resources">DatabaseとCache</a>を参照してください。</div>
+  <div className="callout"><strong>反映前の確認</strong><br />設定を変えたら `plan` を確認し、`generate` を再実行してアプリをbuildします。Bindingのaliasを変えたのに生成ファイルを更新しないと、型や起動時の検証で失敗します。Resourceの種別、pool、接続方式の制約は<a href="/docs/connect/#resources">DatabaseとCache</a>を参照してください。</div>
 </section>
 
 <section className="doc-section" id="rpc">
-  <div className="section-heading"><span>13</span><h3>型付きService RPCを使う</h3></div>
+  <div className="section-heading"><h2>型付きService RPCを使う</h2></div>
 
   <p>Service RPCは、同じEnvironmentのwebまたはbot Service間で、明示したversionとmethodだけを呼べる仕組みです。HTTP Binding、`services.ALIAS.fetch()`、Private DNSを置き換えるものではありません。用途に応じて選びます。HTTPなら通常のrequest/response、RPCなら小さく安定したサービス間契約を使います。</p>
 
-  <h4>契約と呼び出し側を一緒に宣言する</h4>
+  <h3>契約と呼び出し側を一緒に宣言する</h3>
 
   <p>提供側に `rpc`、呼び出し側に `rpcBindings` を書きます。呼び出し側が利用できるのは `methods` で列挙したものだけです。ここではAPIがbotの `getGuild` を読む例です。</p>
 
@@ -278,7 +278,7 @@ if (!response.ok) throw new Error("API is unavailable");
 
   <p>schemaは `string`、`number`、`boolean`、`null`、`object`、`array`、`nullable` の組み合わせです。versionは `v1` の形です。契約が変わる場合は古いversionを残し、利用側を移行してから削除すると安全です。</p>
 
-  <h4>提供側で受信する</h4>
+  <h3>提供側で受信する</h3>
 
   <p>提供側は `@knotplane/rpc` の `serveRPC` を起動します。Knotplaneが注入する設定を使って、署名済みで宣言済みのリクエストだけを受け付けます。外部公開用HTTP handlerや任意コード実行の入口としては使えません。</p>
 
@@ -298,7 +298,7 @@ await serveRPC(defineRPC({
 
   <p>契約と実装の入力・出力が合わない場合、receiverは拒否します。timeoutと同時実行数もreceiverで強制されます。RPCのService認証は、アプリの利用者に対する権限確認にはなりません。たとえば `getGuild` がユーザーの権限で制限されるなら、handler内でその確認を続けてください。</p>
 
-  <h4>呼び出し側を生成して使う</h4>
+  <h3>呼び出し側を生成して使う</h3>
 
   <p>設定をplanまたはdeployした後に、呼び出し側のBindingを生成します。生成ファイルにはowner credential、秘密鍵、内部URLは含まれず、型付きのClientだけが入ります。</p>
 
@@ -324,7 +324,7 @@ const result = await env.BOT
   .updateGuild("123", { name: "new-name" });
 ~~~
 
-  <h4>変更、観測、問題の切り分け</h4>
+  <h3>変更、観測、問題の切り分け</h3>
 
   <p>RPC契約やBindingだけを更新・削除する場合も、通常のChangeとして確認します。Productionでは出力されたChange IDを承認・適用します。`usage` は呼び出し元、method、結果、所要時間のメタデータを表示します。入力本文やBinding keyは記録しません。</p>
 
@@ -343,5 +343,5 @@ npm run knotplane -- rpc usage bot --environment production
     <li><strong>503またはunavailable</strong>。提供側が起動済みか、`serveRPC` が動作しているか、routingを使う場合はそのadapterがあるかを確認します。</li>
   </ul>
 
-  <div className="callout"><strong>運用上の境界</strong><br />RPCは同じEnvironmentのService間に限定されます。外部クライアント、別Environment、任意URLへの接続には使えません。Service間の責務を越えるデータ操作には、明示的なHTTP APIまたは<a href="#groups">Capability</a>を検討してください。</div>
+  <div className="callout"><strong>運用上の境界</strong><br />RPCは同じEnvironmentのService間に限定されます。外部クライアント、別Environment、任意URLへの接続には使えません。Service間の責務を越えるデータ操作には、明示的なHTTP APIまたは<a href="/docs/platform/#groups">Capability</a>を検討してください。</div>
 </section>

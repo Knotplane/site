@@ -3,12 +3,13 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const guide = await readFile(fileURLToPath(new URL("../src/documents/guide.mdx", import.meta.url)), "utf8");
-const page = await readFile(fileURLToPath(new URL("../src/pages/docs/index.astro", import.meta.url)), "utf8");
+const page = await readFile(fileURLToPath(new URL("../src/layouts/DocsLayout.astro", import.meta.url)), "utf8");
+const navigation = await readFile(fileURLToPath(new URL("../src/lib/docs-navigation.ts", import.meta.url)), "utf8");
 
 assert.match(guide, /id="install"/);
 assert.match(guide, /id="quickstart"/);
 assert.match(guide, /Ubuntu 24\.04/);
-assert.match(guide, /<h3>インストール<\/h3>/);
+assert.match(guide, /<h2>インストール<\/h2>/);
 assert.match(guide, /公開IPv4/);
 assert.match(guide, /TCP 80と443/);
 assert.match(guide, /ssh -L 4310:127\.0\.0\.1:4310 ubuntu@203\.0\.113\.10/);
@@ -35,7 +36,7 @@ assert.ok(
   guide.indexOf("curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash") < guide.indexOf("ssh -L 4310:127.0.0.1:4310"),
   "the installer command must appear before optional SSH forwarding",
 );
-assert.match(page, /\["install", "インストール"\]/);
+assert.match(navigation, /\["install", "インストール"\]/);
 assert.doesNotMatch(guide, /新しいinstallerを一度実行してGHCR方式へ移行/);
 assert.match(guide, /Migrating-an-existing-source-installation/i);
 assert.match(guide, /既存のsource-releaseへ再実行すると、既存ファイルを保護するため停止/);
