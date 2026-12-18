@@ -1,24 +1,49 @@
 ---
-const prompt = `Knotplane のサーバー本体を、私が管理していて導入を許可したホストに新規インストールしてください。
-
-対象: [この端末、または SSH の接続先名]
-利用範囲: [ローカルのみ（既定） / 公開（要確認）]
-本体のバージョン: [安定版（既定） / リリースタグ vX.Y.Z]
-
-1. 未記入で対象が特定できない場合は先に質問してください。SSH なら設定済みの接続先を使い、ホスト鍵の警告は回避しないでください。秘密鍵やパスワードを要求したり、チャットに貼らせたりしないでください。
-2. 公式ガイド https://knotplane.tah5882.dev/docs/start/ を開き、対象OS・CPU、空き容量・メモリ、Dockerの接続先、必要ポート、既存のKnotplaneを読み取り専用で確認してください。対応外、既存インストール、ポート競合、接続先が不明なDocker、リモート・共有のDockerを検出した場合は、停止して報告してください。
-3. 公式配布のインストーラーをファイルに保存し、配布元と中身を確認してください。ダウンロード結果を直接シェルやsudoに渡さず、選んだ経路の公式事前チェック（利用できる場合は --check）を実行してください。版を指定した場合、見つからないからといって安定版に切り替えないでください。
-4. 対象・選んだ導入経路・実行コマンド・予定する変更を私に示し、私の明示的な承認を待ってからインストールしてください。Dockerの導入や既存のDockerエンジンへのアクセス、VM、権限昇格が必要なら、その理由も示してください。公開は別途明示承認がある場合だけです。DNSやファイアウォール、ルーターを勝手に変更しないでください。失敗時に既存ファイルやデータを上書きせず、理由を報告してください。
-5. 終了後は公式手順で本体のバージョン・稼働状態・承認された範囲からの到達性を確認し、確認済みの結果と未確認の点を分けて報告してください。セットアップURLやトークンは取得・記録・転送せず、管理者登録は私が公式手順で行います。秘密情報を出さずに実行できない手順は、私の端末操作に引き継いでください。`;
+import { buildAgentInstallPrompt } from "../lib/agent-install-prompt.ts";
+const prompt = buildAgentInstallPrompt();
 ---
 <section class="doc-section" id="agent-install">
   <div class="section-heading"><h2>AIエージェントに導入を頼む</h2></div>
-  <p>端末を操作できる Codex や Claude Code などに貼り付け、対象・利用範囲・バージョンを指定します。まず事前チェックと作業計画まで進め、実際の変更はあなたが承認します。</p>
+  <p>端末を操作できる Codex や Claude Code に、そのままコピーして渡せます。エージェントは対象を確認してからOS・Dockerなどを調べ、必要なことだけを質問します。実際の変更はあなたの承認後です。</p>
   <p>これは Knotplane 本体を入れるためのテンプレートです。実際に使える導入経路は<a href="#install">対応ホストの手順</a>を参照してください。</p>
+  <details class="guide-details agent-options" data-agent-options hidden>
+    <summary>希望が決まっていれば先に選ぶ（任意）</summary>
+    <fieldset>
+      <legend>プロンプトに入れる希望</legend>
+      <label>導入先
+        <select name="target">
+          <option value="ask">エージェントに確認させる</option>
+          <option value="current">今の端末</option>
+          <option value="ssh">自分で管理する別ホスト（SSH）</option>
+        </select>
+      </label>
+      <label>想定OS
+        <select name="platform">
+          <option value="auto">エージェントが判定</option>
+          <option value="linux">Linux</option>
+          <option value="macos">macOS</option>
+          <option value="windows">Windows Server</option>
+        </select>
+      </label>
+      <label>利用範囲
+        <select name="scope">
+          <option value="local">ローカルのみ</option>
+          <option value="public">公開を検討（別途承認）</option>
+          <option value="discuss">エージェントと相談</option>
+        </select>
+      </label>
+      <label>本体バージョン
+        <input name="version" type="text" placeholder="未記入なら安定版" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="agent-version-hint agent-version-error" />
+      </label>
+    </fieldset>
+    <p id="agent-version-hint">固定するなら、v0.1.1 のようなリリースタグを入力します。</p>
+    <p id="agent-version-error" role="status" hidden>v0.1.1 の形式にするか、空欄に戻してください。</p>
+    <p>選択内容はこのページでプロンプトに反映するだけです。外部には送信しません。</p>
+  </details>
   <div class="command-card agent-prompt">
     <div>
       <span class="command-label">エージェントに貼り付けるプロンプト</span>
-      <pre><code>{prompt}</code></pre>
+      <pre><code data-agent-prompt>{prompt}</code></pre>
     </div>
     <button class="copy-command" type="button" aria-label="導入プロンプトをコピー" data-copy-command={prompt} data-copy-fallback="コピーできません。プロンプトを選択してコピーしてください。">コピー</button>
     <span class="copy-status" role="status" aria-live="polite"></span>
@@ -26,6 +51,46 @@ const prompt = `Knotplane のサーバー本体を、私が管理していて導
 </section>
 
 <style>
+  .agent-options fieldset { border: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 12px 0; padding: 0; }
+  .agent-options legend { font-weight: 700; margin-bottom: 10px; }
+  .agent-options label { display: grid; gap: 4px; min-width: 0; }
+  .agent-options select, .agent-options input { background: var(--kp-panel); border: 1px solid var(--kp-line); border-radius: 6px; color: inherit; font: inherit; min-height: 42px; min-width: 0; padding: 6px 8px; width: 100%; }
+  .agent-options select { color-scheme: dark; }
+  .agent-options :is(select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .agent-prompt pre { padding: 13px; }
   .agent-prompt code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .agent-prompt button:disabled { cursor: not-allowed; opacity: .6; }
 </style>
+
+<script>
+  import { buildAgentInstallPrompt, selectedVersion } from "../lib/agent-install-prompt.ts";
+  const section = document.querySelector("#agent-install");
+  const options = section?.querySelector<HTMLDetailsElement>("[data-agent-options]");
+  const output = section?.querySelector<HTMLElement>("[data-agent-prompt]");
+  const button = section?.querySelector<HTMLButtonElement>("[data-copy-command]");
+  const status = section?.querySelector(".copy-status");
+  const error = options?.querySelector<HTMLElement>("#agent-version-error");
+  const version = options?.querySelector<HTMLInputElement>("input[name=version]");
+  if (options && output && button && error && version) {
+    const select = (name: string) => options.querySelector<HTMLSelectElement>(`select[name=${name}]`)?.value;
+    const update = () => {
+      const valid = selectedVersion(version.value) !== null;
+      error.hidden = valid;
+      button.disabled = !valid;
+      version.setAttribute("aria-invalid", String(!valid));
+      const text = buildAgentInstallPrompt({
+        target: select("target"),
+        platform: select("platform"),
+        scope: select("scope"),
+        version: valid ? version.value : undefined,
+      });
+      output.textContent = text;
+      button.dataset.copyCommand = text;
+      if (status) status.textContent = "";
+    };
+    options.addEventListener("input", update);
+    options.addEventListener("change", update);
+    options.hidden = false;
+    update();
+  }
+</script>

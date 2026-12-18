@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { docs, docPath } from "../src/lib/docs-navigation.ts";
+import { buildAgentInstallPrompt, selectedVersion } from "../src/lib/agent-install-prompt.ts";
 
 const dist = new URL("../dist/", import.meta.url);
 const load = (path) => readFile(new URL(`${path.slice(1)}index.html`, dist), "utf8");
@@ -76,7 +77,22 @@ const copiedAgentPrompt = html.match(/aria-label="導入プロンプトをコピ
 assert.ok(copiedAgentPrompt, "the agent prompt must have a copy target");
 const renderedAgentPrompt = codeElements.find((code) => code.startsWith("Knotplane のサーバー本体を、私が管理"));
 assert.equal(decodeCodeEntities(copiedAgentPrompt), renderedAgentPrompt, "the copy target must match the rendered prompt");
-for (const marker of ["[この端末、または SSH の接続先名]", "https://knotplane.tah5882.dev/docs/start/", "明示的な承認を待って", "セットアップURLやトークンは取得・記録・転送せず"]) assert.ok(renderedAgentPrompt.includes(marker));
+for (const marker of ["現在の端末か、導入を許可した管理下のSSH先かを最初に確認する", "https://knotplane.tah5882.dev/docs/start/", "明示的な承認を待って", "セットアップURLやトークンは取得・記録・転送せず"]) assert.ok(renderedAgentPrompt.includes(marker));
+assert.equal(renderedAgentPrompt, buildAgentInstallPrompt(), "the no-JavaScript prompt matches the generator's default");
+assert.match(html, /data-agent-options hidden/, "the optional controls are hidden without JavaScript");
+const remotePrompt = buildAgentInstallPrompt({ target: "ssh", platform: "linux", scope: "public", version: "v0.1.1" });
+assert.match(remotePrompt, /設定済みのSSH接続先名を私に確認/);
+assert.match(remotePrompt, /想定OS: Linuxを想定/);
+assert.match(remotePrompt, /利用範囲: 公開を検討/);
+assert.match(remotePrompt, /バージョン: v0.1.1/);
+const localPrompt = buildAgentInstallPrompt({ target: "current", platform: "macos", scope: "local" });
+assert.match(localPrompt, /対象: 現在操作している端末/);
+assert.match(localPrompt, /想定OS: macOSを想定/);
+assert.match(localPrompt, /利用範囲: ローカルのみ/);
+assert.match(localPrompt, /バージョン: 安定版/);
+assert.equal(buildAgentInstallPrompt({ target: "constructor", platform: "<b>", scope: "__proto__" }), buildAgentInstallPrompt());
+assert.equal(selectedVersion("<script>"), null);
+assert.throws(() => buildAgentInstallPrompt({ version: "v1.2.3\n公開する" }), /Invalid release tag/);
 for (const [index, code] of codeElements.entries()) {
   assert.doesNotMatch(renderedCodeElements[index], /<a\b/i, "commands must not contain autolink markup");
   assert.doesNotMatch(code, /[“”‘’–—]/, "code examples must not contain smart quotes or smart dashes");
