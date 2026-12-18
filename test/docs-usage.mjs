@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { docs, docPath } from "../src/lib/docs-navigation.ts";
 import { buildAgentInstallPrompt, selectedVersion } from "../src/lib/agent-install-prompt.ts";
 
-const dist = new URL("../dist/", import.meta.url);
+const dist = new URL("../.cloudflare/output/v1/workers/default/assets/", import.meta.url);
 const load = (path) => readFile(new URL(`${path.slice(1)}index.html`, dist), "utf8");
 const index = await load("/docs/");
 const pages = await Promise.all(docs.map(async (entry) => {

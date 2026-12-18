@@ -1,5 +1,22 @@
 <section className="doc-section" id="mcp">
   <div className="section-heading"><h2>MCPクライアントから使う</h2></div>
+  <h3 id="docs-mcp">公開ドキュメントを検索するMCP</h3>
+  <p>CodexやClaude Codeから、公開Docsを検索・取得できます。URLは <code>https://knotplane.tah5882.dev/mcp</code>。認証不要のStreamable HTTPで、Knotplane本体のインストールやアカウントは不要です。管理画面、ユーザーデータ、実行機能には接続しません。</p>
+  <p>Codexに追加するには、次のコマンドを実行します。<a href="https://developers.openai.com/codex/mcp">CodexのMCP設定</a>も参照できます。</p>
+
+~~~sh
+codex mcp add knotplane-docs --url https://knotplane.tah5882.dev/mcp
+~~~
+
+  <p>Claude Codeでは <code>--transport http</code> を指定します。</p>
+
+~~~sh
+claude mcp add --transport http knotplane-docs https://knotplane.tah5882.dev/mcp
+~~~
+
+  <p><code>search_docs</code> はキーワードから候補のIDと公式URLを返し、<code>get_doc</code> はそのIDのページまたは節を読みます。たとえば「Knotplane DocsでDocker Desktopの導入手順を調べて」と依頼できます。ブラウザーでURLを開くだけでは使えないため、MCPクライアントに登録してください。</p>
+
+  <h3 id="instance-mcp">Knotplane本体につなぐMCP（stdio）</h3>
   <p>Knotplane CLIは、同じ端末で動くMCPクライアントから起動するstdioサーバーを提供します。<a href="#cli">CLIを準備してログイン</a>したあと、クライアントにコマンドと引数を登録します。次はCLIをグローバルにインストールした場合の例です。</p>
 
 ~~~sh

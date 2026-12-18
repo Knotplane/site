@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const html = await readFile(fileURLToPath(new URL("../dist/index.html", import.meta.url)), "utf8");
+const html = await readFile(fileURLToPath(new URL("../.cloudflare/output/v1/workers/default/assets/index.html", import.meta.url)), "utf8");
 const guide = await readFile(fileURLToPath(new URL("../src/documents/guide.mdx", import.meta.url)), "utf8");
 
 assert.match(html, /href="https:\/\/github\.com\/Knotplane"/, "the built page must link to the official GitHub organization");
@@ -30,7 +30,7 @@ assert.match(html, /href="\/docs\/start\/#vm-hosts">macOS・Windows/, "the landi
 const docsLinks = [...html.matchAll(/href="(\/docs\/[a-z]+\/)#([^"#]+)"/g)];
 assert.ok(docsLinks.length > 0, "the LP must link to at least one documented section");
 for (const [, path, id] of docsLinks) {
-  const docsHtml = await readFile(new URL(`../dist${path}index.html`, import.meta.url), "utf8");
+  const docsHtml = await readFile(new URL(`../.cloudflare/output/v1/workers/default/assets${path}index.html`, import.meta.url), "utf8");
   assert.ok(docsHtml.includes(`id="${id}"`), `LP documentation link ${path}#${id} must point to an existing docs section`);
 }
 
