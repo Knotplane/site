@@ -1,9 +1,9 @@
 <section className="doc-section" id="mcp">
   <div className="section-heading"><h2>MCPクライアントから使う</h2></div>
-  <p>Knotplane CLIは、同じ端末で動くMCPクライアントから起動するstdioサーバーを提供します。<a href="#cli">CLIを準備してログイン</a>したあと、クライアントにコマンドと引数を登録します。次はSDK checkoutのディレクトリを作業場所にできる場合の例です。</p>
+  <p>Knotplane CLIは、同じ端末で動くMCPクライアントから起動するstdioサーバーを提供します。<a href="#cli">CLIを準備してログイン</a>したあと、クライアントにコマンドと引数を登録します。次はCLIをグローバルにインストールした場合の例です。</p>
 
 ~~~sh
-npm run knotplane -- mcp --environment development --group GROUP_ID
+knotplane mcp --environment development --group GROUP_ID
 ~~~
 
   <p>既定で読めるのは対象Environmentの環境・サービス・Resourceで、秘密値は出力しません。明示的に <code>{`--allow-propose`}</code> を付けるとChangeを提案できますが、MCPに承認や適用の操作はありません。標準出力はJSON-RPC専用です。設定の詳細は<a href="https://github.com/Knotplane/sdk">SDK README</a>を参照してください。</p>

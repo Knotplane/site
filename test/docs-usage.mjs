@@ -45,6 +45,14 @@ const developers = pageByPath.get("/docs/developers/");
 for (const name of ["cli", "sdk", "config", "rpc", "drizzle", "core"]) assert.ok(developers.includes(`@knotplane/${name}`));
 assert.match(developers, /stdio/);
 assert.match(developers, /バージョンを選ぶ/);
+const developerCode = [...developers.matchAll(/<code(?:\s[^>]*)?>([\s\S]*?)<\/code>/g)]
+  .map(([, code]) => code.replace(/<\/?span(?:\s[^>]*)?>/g, "").trim());
+assert.ok(developerCode.includes("npm exec --yes --package=@knotplane/cli@0.0.1 -- knotplane"), "the version-pinned command must run without unsupported --help");
+assert.ok(developerCode.some((code) => code.startsWith("npm install --global @knotplane/cli@0.0.1\n")));
+assert.ok(developerCode.includes("npm install --save-exact @knotplane/sdk@0.0.1"));
+assert.ok(developerCode.includes("npm install --save-exact @knotplane/config@0.0.1"));
+assert.ok(!developers.includes("npmからのインストールは公開後に利用できます"), "the current npm release must not be described as pending");
+
 
 const inspectedInstallCommand = `curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
 less /tmp/knotplane-install.sh

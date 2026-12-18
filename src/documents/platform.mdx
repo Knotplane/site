@@ -3,6 +3,8 @@
 
   <p>Queue、Micro Database、WorkerなどのPlatform機能は、必ずEnvironment内の<strong>Group</strong>に所属します。Groupはアプリのテナント、短期検証、バックグラウンド処理といった単位で作ります。OSやDockerの隔離単位ではありません。通常のServiceとPostgreSQL/Valkeyは、先に<a href="/docs/connect/#resources">ServiceとResource</a>で作成してください。</p>
 
+  <p>以下のコマンド例には、<a href="/docs/developers/#packages">npmから導入したCLI</a>を使います。</p>
+
   <h3>画面で最初のGroupとQueueを試す</h3>
 
   <ol>
@@ -19,9 +21,9 @@
   <p>基本操作は画面の<strong>運用</strong>で行えます。CanvasにGroupのノードは置きません。上部のGroup選択で操作対象を切り替えます。自動化やスクリプトから同じ操作を行うときはCLI/SDK/APIを使います。次は<code>development</code>環境に、注文処理用のGroupを作るCLI例です。実行結果の<code>id</code>を、以後の<code>GROUP_ID</code>として使います。</p>
 
   ```sh
-  npm run knotplane -- group create --environment development \
+  knotplane group create --environment development \
     --data '{"name":"orders","pinned":true}'
-  npm run knotplane -- group list --environment development
+  knotplane group list --environment development
   ```
 
   <p>名前は小文字の英数字とハイフンで付けます。期限を付ける検証用Groupには、Unixミリ秒の<code>expiresAt</code>を指定します。期限切れまたは削除したGroupでは、所有するPlatformリソース、Capability、共有が順に無効化・削除されます。削除前に必要なデータは<a href="/docs/operations/#recovery">バックアップと復旧</a>の手順で保全してください。</p>
@@ -36,7 +38,7 @@
 
   ```sh
   CAPABILITY_EXPIRES_AT="$(node -p 'Date.now() + 60 * 60 * 1000')"
-  npm run knotplane -- grant issue --environment development --group GROUP_ID \
+  knotplane grant issue --environment development --group GROUP_ID \
     --data "{\"audience\":\"service:SERVICE_ID\",\"operations\":[\"queues.send\"],\"expiresAt\":$CAPABILITY_EXPIRES_AT}"
   ```
 
@@ -63,9 +65,9 @@
   <p><code>database</code>はGroupごとに分離されたSQLiteベースの小規模データ、<code>document</code>はJSONコレクション、<code>bucket</code>はbase64urlのバイト列を扱います。作成後にテーブルまたはコレクションの浅いschemaと必要なscalar indexを宣言し、revisionを使って更新します。SQL、任意のスキーマ変更、ホストファイルへのアクセスは使えません。</p>
 
   ```sh
-  npm run knotplane -- database create --environment development --group GROUP_ID \
+  knotplane database create --environment development --group GROUP_ID \
     --data '{"name":"tenant-data"}'
-  npm run knotplane -- database createTable --environment development --group GROUP_ID \
+  knotplane database createTable --environment development --group GROUP_ID \
     --data '{"resourceId":"DATABASE_ID","table":"orders","schema":{"total":"number","status":"string"}}'
   ```
 
@@ -76,11 +78,11 @@
   <p>非同期処理は、Queueを作成してからCronやServiceからメッセージを送ります。受信は少なくとも一回の配信です。処理側はidempotency keyを使い、重複があっても同じ結果になるよう実装してください。ackしなかったleaseは戻り、5回失敗したメッセージはdead letterになります。</p>
 
   ```sh
-  npm run knotplane -- queue create --environment development --group GROUP_ID \
+  knotplane queue create --environment development --group GROUP_ID \
     --data '{"name":"jobs"}'
-  npm run knotplane -- queue send --environment development --group GROUP_ID \
+  knotplane queue send --environment development --group GROUP_ID \
     --data '{"queueId":"QUEUE_ID","body":{"kind":"sync"},"idempotencyKey":"order-123"}'
-  npm run knotplane -- cron create --environment development --group GROUP_ID \
+  knotplane cron create --environment development --group GROUP_ID \
     --data '{"name":"weekday-report","queueId":"QUEUE_ID","body":{"kind":"report"},"expression":"0 9 * * 1-5","timezone":"Asia/Tokyo"}'
   ```
 
@@ -117,9 +119,9 @@
   <p>Sessionには検証用のファイルを置き、期限を付けます。小さなbuildまたはtestを実行するには、Sessionを作成し、許可されたargv形式でSandboxを実行します。画面ではSessionの「ファイル」で<code>package.json</code>などを保存し、「Sandbox」から<code>npm run test</code>、<code>npm run build</code>、または<code>{`node --test test.mjs`}</code>を選びます。shell文字列、絶対パス、親ディレクトリへの移動、任意の実行ファイルは拒否されます。Sandboxにはネットワークもパッケージ導入もないため、依存済みの小さなプロジェクトで使います。</p>
 
   ```sh
-  npm run knotplane -- sandbox --environment development --group GROUP_ID \
+  knotplane sandbox --environment development --group GROUP_ID \
     --data '{"sessionId":"SESSION_ID","command":["npm","run","build"],"artifacts":["dist/index.html","dist/app.js"]}'
-  npm run knotplane -- session preview --environment development --group GROUP_ID \
+  knotplane session preview --environment development --group GROUP_ID \
     --data '{"sessionId":"SESSION_ID","paths":["dist/index.html","dist/app.js"]}'
   ```
 
@@ -144,10 +146,10 @@
   <p>実行中のServiceからだけ読ませる短期値は<code>secrets</code>、再デプロイなしで切り替える機能は<code>flags</code>を使います。画面の<strong>Config</strong>では、稼働中の対象Serviceを選んで「シークレットを作成」または「機能フラグを作成」を使います。Secretの値は作成・rotate時だけ画面に入力でき、一覧や監査ログには出ません。CLIでは値を標準入力だけで渡します。読めるのは対象Serviceの<code>secrets.read</code> Capabilityを持つ呼び出しだけです。</p>
 
   ```sh
-  printf '%s' "$UPSTREAM_API_KEY" | npm run knotplane -- secrets create \
+  printf '%s' "$UPSTREAM_API_KEY" | knotplane secrets create \
     --environment development --group GROUP_ID --name UPSTREAM_API_KEY \
     --service-id SERVICE_ID --value-stdin
-  npm run knotplane -- flags create --environment development --group GROUP_ID \
+  knotplane flags create --environment development --group GROUP_ID \
     --data '{"name":"new-checkout","serviceId":"SERVICE_ID","rolloutPercent":10}'
   ```
 

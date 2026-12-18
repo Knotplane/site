@@ -1,9 +1,41 @@
 <section className="doc-section" id="packages">
   <div className="section-heading"><h2>パッケージ一覧と導入</h2></div>
 
-  <p>CLIとTypeScript SDKは、既に動いているKnotplaneに接続する開発者向けツールです。サーバー自体を立てる場合は<a href="/docs/start/#install">インストーラー</a>から始めてください。SDKの実行にはNode.js 24以上が必要です。</p>
+  <p>CLIとTypeScript SDKは、既に動いているKnotplaneに接続する開発者向けツールです。サーバー自体を立てる場合は<a href="/docs/start/#install">インストーラー</a>から始めてください。CLIとSDKにはNode.js 24以上が必要です。</p>
 
-  <div className="callout"><strong>配布状況</strong><br />以下はSDK workspaceのパッケージです。npmからのインストールは公開後に利用できます。それまでは<a href="#cli">CLIのソースからの導入</a>を使ってください。</div>
+  <p><a href="https://www.npmjs.com/org/knotplane">npmの <code>@knotplane</code> スコープ</a>で6パッケージの <code>0.0.1</code> を公開しています。npmアカウントなしでインストールできます。</p>
+
+  <h3>CLIを試す・インストールする</h3>
+  <p>グローバルに入れずに、まずCLIの使い方を表示して確認できます。</p>
+
+~~~sh
+npm exec --yes --package=@knotplane/cli@0.0.1 -- knotplane
+~~~
+
+  <p>このドキュメントの <code>knotplane</code> を端末でそのまま実行するには、CLIをグローバルに入れます。</p>
+
+~~~sh
+npm install --global @knotplane/cli@0.0.1
+knotplane
+~~~
+
+  <p>プロジェクトにだけ入れる場合は <code>{`npm install --save-dev @knotplane/cli@0.0.1`}</code> を実行し、プロジェクト内で <code>{`npm exec -- knotplane`}</code> を使います。接続は<a href="#cli">CLIと設定ファイル</a>へ進んでください。</p>
+
+  <h3>アプリにSDKを入れる</h3>
+
+~~~sh
+npm install --save-exact @knotplane/sdk@0.0.1
+~~~
+
+  <p><code>defineProject()</code>などを <code>@knotplane/config</code> から直接importするときだけ、アプリの依存関係に追加します。<code>@knotplane/core</code> は共有型のパッケージで、通常は他のパッケージから依存として入るため、直接使う場合以外は追加不要です。</p>
+
+~~~sh
+npm install --save-exact @knotplane/config@0.0.1
+~~~
+
+  <p>Drizzleアダプターが必要な場合は <code>{`npm install --save-exact @knotplane/drizzle@0.0.1`}</code> を実行し、DBに合わせて <code>@knotplane/drizzle/postgres</code>、<code>@knotplane/drizzle/mysql</code>（MariaDB含む）、<code>@knotplane/drizzle/sqlite</code> をimportします。MySQL系とSQLiteは使用するドライバーをアプリ側に用意してください。</p>
+
+  <h3>パッケージの役割</h3>
 
   <table>
     <thead><tr><th scope="col">名前</th><th scope="col">用途</th></tr></thead>
