@@ -1,0 +1,75 @@
+name: Follow stable Core releases
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/follow-core-releases.yml'
+      - 'scripts/sync-core-release.mjs'
+      - 'scripts/smoke-core-release.sh'
+      - 'test/sync-core-release.mjs'
+  workflow_dispatch:
+  schedule:
+    - cron: '37 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: follow-core-${{ github.event_name == 'pull_request' && github.ref || 'stable' }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'Knotplane/site'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      fingerprint: ${{ steps.candidate.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+      - name: Test, verify and smoke the candidate
+        id: candidate
+        run: |
+          set -euo pipefail
+          node --test test/sync-core-release.mjs
+          node test/publish-image-release.mjs
+          node test/docs-install.mjs
+          candidate="$(node scripts/sync-core-release.mjs)"
+          if [[ "$candidate" == null ]]; then exit 0; fi
+          fingerprint="$(jq -er .fingerprint <<<"$candidate")"
+          bash scripts/smoke-core-release.sh "$(jq -er .manifest <<<"$candidate")" "$(jq -er .compose <<<"$candidate")"
+          printf 'fingerprint=%s\n' "$fingerprint" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: verify
+    if: github.repository == 'Knotplane/site' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.fingerprint != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+      - name: Commit only the verified distribution artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED: ${{ needs.verify.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          [[ "$VERIFIED" =~ ^[a-f0-9]{40}:[a-f0-9]{64}$ ]]
+          candidate="$(node scripts/sync-core-release.mjs "$VERIFIED")"
+          if [[ "$candidate" == null ]]; then exit 0; fi
+          version="$(jq -er .version <<<"$candidate")"
+          git add -- public/releases/images.env "$(jq -er .manifest <<<"$candidate")" "$(jq -er .compose <<<"$candidate")"
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish stable Knotplane Core $version"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
