@@ -8,7 +8,9 @@ const navigation = await readFile(fileURLToPath(new URL("../src/lib/docs-navigat
 
 assert.match(guide, /id="install"/);
 assert.match(guide, /id="vm-hosts">macOS・Windows/);
-assert.match(guide, /macOS（Apple silicon）[\s\S]*?Multipass[\s\S]*?ARM64/);
+assert.match(guide, /macOS（Multipass）[^\n]+Apple silicon では ARM64/);
+assert.match(guide, /bash -s -- --existing-docker --check/);
+assert.match(guide, /bash -s -- --existing-docker`/);
 assert.match(guide, /Windows Server（Hyper-V）/);
 assert.match(guide, /Windows 10\/11 の Docker Desktop（WSL 2）は上記とは別の構成/);
 assert.match(guide, /id="quickstart"/);
