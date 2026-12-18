@@ -57,6 +57,9 @@ assert.ok(!developers.includes("npmからのインストールは公開後に利
 const inspectedInstallCommand = `curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
 less /tmp/knotplane-install.sh
 sudo bash /tmp/knotplane-install.sh`;
+assert.ok(developers.includes('href="/docs/start/#agent-install"'));
+assert.match(html, /id="agent-install"/);
+assert.match(html, /aria-label="導入プロンプトをコピー"/);
 const copiedInstallCommand = "curl -fsSL https://knotplane.tah5882.dev/install.sh | sudo bash";
 const decodeCodeEntities = (code) => code
   .replaceAll("&#39;", "'")
@@ -69,6 +72,11 @@ const codeElements = renderedCodeElements.map(decodeCodeEntities);
 assert.equal(codeElements.find((code) => code.includes("curl --fail")), inspectedInstallCommand, "the inspected installer command must render as a literal usable command");
 assert.equal(codeElements.find((code) => code.includes("curl -fsSL")), copiedInstallCommand, "the copied installer command must render as a literal usable command");
 assert.match(html, /data-copy-command="curl -fsSL https:\/\/knotplane\.tah5882\.dev\/install\.sh \| sudo bash"/, "the copy button must use the exact rendered command");
+const copiedAgentPrompt = html.match(/aria-label="導入プロンプトをコピー" data-copy-command="([^"]+)"/)?.[1];
+assert.ok(copiedAgentPrompt, "the agent prompt must have a copy target");
+const renderedAgentPrompt = codeElements.find((code) => code.startsWith("Knotplane のサーバー本体を、私が管理"));
+assert.equal(decodeCodeEntities(copiedAgentPrompt), renderedAgentPrompt, "the copy target must match the rendered prompt");
+for (const marker of ["[この端末、または SSH の接続先名]", "https://knotplane.tah5882.dev/docs/start/", "明示的な承認を待って", "セットアップURLやトークンは取得・記録・転送せず"]) assert.ok(renderedAgentPrompt.includes(marker));
 for (const [index, code] of codeElements.entries()) {
   assert.doesNotMatch(renderedCodeElements[index], /<a\b/i, "commands must not contain autolink markup");
   assert.doesNotMatch(code, /[“”‘’–—]/, "code examples must not contain smart quotes or smart dashes");
