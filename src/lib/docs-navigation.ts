@@ -1,6 +1,6 @@
 export const docs = [
   { slug: "start", label: "導入と初期設定", description: "対応ホストを選び、Knotplaneをインストールして最初の管理者を登録する。", sections: [
-    ["install", "インストール"], ["vm-hosts", "Mac mini・Windows Server"], ["quickstart", "管理者を登録"],
+    ["install", "インストール"], ["vm-hosts", "macOS・Windows"], ["quickstart", "管理者を登録"],
   ] },
   { slug: "deploy", label: "アプリをデプロイ", description: "最初のWebサービスを作り、ソースを選んでデプロイとロールバックを行う。", sections: [
     ["canvas", "最初のWebサービス"], ["deploy", "ソースと変更を適用"], ["revisions", "変更とリビジョン"],
