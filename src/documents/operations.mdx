@@ -16,7 +16,7 @@
   <p>Project範囲はそのProjectのすべてのEnvironmentに適用され、Environment範囲は選んだEnvironmentだけに適用されます。まずEnvironment範囲のViewerまたはDeveloperから始め、必要になったときだけ広げるのが安全です。メンバーを削除すると、その人の現在のセッションも失効します。</p>
 
   <h3>CLIで招待を扱う</h3>
-  <p>このページでは以降、SDKのcheckoutで実行する<code>{`npm run knotplane --`}</code>を省略して<code>knotplane</code>と書きます。導入とログインは<a href="/docs/developers/#cli">CLIとSDK</a>を参照してください。ownerは次のように招待でき、対象者はパスワードとトークンを標準入力から渡します。</p>
+  <p>コマンド例では、<a href="/docs/developers/#packages">npmから導入した</a><code>knotplane</code> を使います。導入とログインは<a href="/docs/developers/#cli">CLIとSDK</a>を参照してください。ownerは次のように招待でき、対象者はパスワードとトークンを標準入力から渡します。</p>
 
   ```sh
   knotplane team invite --email dev@example.com --role developer --project-id PROJECT_ID

@@ -1,15 +1,17 @@
 <section className="doc-section" id="cli">
   <div className="section-heading"><h2>CLIで構成を管理する</h2></div>
 
-  <p>画面だけでなく、構成をリポジトリの `knotplane.config.json` として管理できます。ここでは SDK checkout の `sdk` で実行する形を統一して使います。グローバルにCLIを入れている場合は、以降の `npm run knotplane --` を `knotplane` に置き換えられます。SDKの実行にはNode.js 24以上が必要です。</p>
+  <p>画面だけでなく、構成をリポジトリの <code>knotplane.config.json</code> として管理できます。先に<a href="#packages">npmからCLIをインストール</a>してください。例ではグローバルに導入した <code>knotplane</code> を使います。</p>
 
-~~~sh
-git clone https://github.com/Knotplane/sdk.git
+  <details className="guide-details">
+    <summary>ソースからCLIを実行する</summary>
+    <p>SDKを開発・検証するときなどは、<a href="https://github.com/Knotplane/sdk">SDKのソース</a>からも実行できます。この場合、コマンド例の先頭の <code>knotplane</code> を <code>{`npm run knotplane --`}</code> に読み替え、SDKのcheckoutで実行します。</p>
+    <pre><code>{`git clone https://github.com/Knotplane/sdk.git
 cd sdk
 npm ci
 npm run build
-npm run knotplane -- help
-~~~
+npm run knotplane`}</code></pre>
+  </details>
 
   <h3>ログイン先を明示する</h3>
 
@@ -18,15 +20,15 @@ npm run knotplane -- help
 ~~~sh
 read -r -s KNOTPLANE_PASSWORD
 printf '\n'
-printf '%s' "$KNOTPLANE_PASSWORD" | npm run knotplane -- login --password-stdin
+printf '%s' "$KNOTPLANE_PASSWORD" | knotplane login --password-stdin
 unset KNOTPLANE_PASSWORD
 ~~~
 
   <p>パスワードをコマンド引数や設定ファイルへ書かず、標準入力から渡します。ログイン後のセッションはPCの `~/.config/knotplane/session.json` に所有者だけが読める権限で保存されます。共有PCやCIでは `KNOTPLANE_SESSION_FILE` で専用の一時パスを指定し、処理後に安全に破棄してください。現在の接続内容は `state` で確認できます。作業を終えたら `logout` でそのセッションを無効にします。</p>
 
 ~~~sh
-npm run knotplane -- state
-npm run knotplane -- logout
+knotplane state
+knotplane logout
 ~~~
 
   <h3>設定を作り、ローカルで確かめる</h3>
@@ -34,15 +36,14 @@ npm run knotplane -- logout
   <p>アプリのリポジトリで `init` を実行すると、Web、PostgreSQL、Valkeyを含む出発点を作れます。すでにファイルがある場合は上書きしません。設定には秘密値を入れず、共有変数の実値は<a href="/docs/connect/#variables">共有変数</a>で設定します。</p>
 
 ~~~sh
-cd /path/to/sdk
-npm run knotplane -- init --file /path/to/your-app/knotplane.config.json
+knotplane init --file /path/to/your-app/knotplane.config.json
 ~~~
 
   <p>`dev` は設定を検証し、ローカル専用の `.knotplane/dev.json` を作るだけです。デプロイやControl Planeへの書き込みはしません。既定ではloopbackのControl URLだけを受け付けます。リモートURLを使う意図がある場合だけ `--remote` を明示します。</p>
 
 ~~~sh
-npm run knotplane -- dev --file /path/to/your-app/knotplane.config.json
-npm run knotplane -- dev --file /path/to/your-app/knotplane.config.json --run \
+knotplane dev --file /path/to/your-app/knotplane.config.json
+knotplane dev --file /path/to/your-app/knotplane.config.json --run \
   --service api --command-json '["npm","run","dev"]'
 ~~~
 
@@ -53,11 +54,11 @@ npm run knotplane -- dev --file /path/to/your-app/knotplane.config.json --run \
   <p>毎回ProjectとEnvironmentを指定する代わりに、作業ディレクトリを一つのEnvironmentへリンクできます。`.knotplane/link.json` はControl URLとIDを保存するローカルファイルなので、通常はGitへ追加しません。`env pull` で取得できるのは変数名とscopeだけで、Secretや変数の値はPCへ読み出されません。</p>
 
 ~~~sh
-npm run knotplane -- link --project shop --environment development
-npm run knotplane -- env pull
+knotplane link --project shop --environment development
+knotplane env pull
 
 # 保存済みの名前一覧を対象確認に使い、値は標準入力で一つずつ更新する
-printf '%s' "$API_TOKEN" | npm run knotplane -- env push .knotplane/environment.json \
+printf '%s' "$API_TOKEN" | knotplane env push .knotplane/environment.json \
   --set API_TOKEN --value-stdin
 unset API_TOKEN
 ~~~
@@ -67,36 +68,36 @@ unset API_TOKEN
   <p>通常は `plan` でResourceとServiceの差分をJSONで確認し、`deploy` を実行します。保護されたEnvironmentでは `deploy` はChangeを作るところで止まります。IDを確認して承認と適用を行ってください。開発Environmentでは、通常のデプロイは完了または失敗まで待ちます。</p>
 
 ~~~sh
-npm run knotplane -- plan /path/to/your-app/knotplane.config.json
-npm run knotplane -- deploy /path/to/your-app/knotplane.config.json
+knotplane plan /path/to/your-app/knotplane.config.json
+knotplane deploy /path/to/your-app/knotplane.config.json
 
 # 出力されたCHANGE_IDを使う。保護Environmentではこの順で反映する
-npm run knotplane -- changes show CHANGE_ID
-npm run knotplane -- changes approve CHANGE_ID
-npm run knotplane -- changes apply CHANGE_ID
+knotplane changes show CHANGE_ID
+knotplane changes approve CHANGE_ID
+knotplane changes apply CHANGE_ID
 ~~~
 
   <p>反映後は `logs`、`restart`、`rollback` を使えます。同じ名前のServiceが複数のProjectやEnvironmentにある場合、CLIは推測しません。必ず両方の絞り込みを付けます。ログ、再起動、ロールバックの判断は<a href="/docs/deploy/#revisions">デプロイとrevision</a>、ホスト障害は<a href="/docs/operations/#recovery">確認と復旧</a>も参照してください。</p>
 
 ~~~sh
-npm run knotplane -- logs api --project shop --environment production --tail 200
+knotplane logs api --project shop --environment production --tail 200
 ~~~
 
   <p>次の二つはどちらか一方だけを実行します。再起動は現在のrevisionを起動し直します。ロールバックは直前の利用可能なrevisionへ戻します。</p>
 
 ~~~sh
-npm run knotplane -- restart api --project shop --environment production
+knotplane restart api --project shop --environment production
 # または
-# npm run knotplane -- rollback api --project shop --environment production
+# knotplane rollback api --project shop --environment production
 ~~~
 
   <p>日々の確認には `metrics`、`audit`、サービスの限定診断にはowner向けの `console` と `tunnel` もあります。consoleのコマンドはshell文字列ではなくJSON argvだけを受け付けます。tunnelは短時間だけPCのloopbackへ通すためのものです。公開URLの代わりにしたり、tokenを保存したりしないでください。Teamの招待、権限、監査は<a href="/docs/operations/#operations">運用とアクセス管理</a>、バックアップは<a href="/docs/operations/#recovery">確認と復旧</a>を参照してください。</p>
 
 ~~~sh
-npm run knotplane -- metrics
-npm run knotplane -- audit --limit 100
-npm run knotplane -- console api --command-json '["node","--version"]'
-npm run knotplane -- tunnel api --port 3000
+knotplane metrics
+knotplane audit --limit 100
+knotplane console api --command-json '["node","--version"]'
+knotplane tunnel api --port 3000
 ~~~
 
   <h3>構成を持ち運び、差分を検出する</h3>
@@ -104,22 +105,17 @@ npm run knotplane -- tunnel api --port 3000
   <p>`export` はService、Resource、Binding、limitsなどの非秘密の希望構成を書き出します。変数値、Secret、セッション、Capability、実行時credentialは含みません。`drift` はファイルと選択中のEnvironmentを比較するだけです。`import` も通常のChangeとして処理され、`--apply` を付けるまで反映しません。対象Environmentが保護されている場合は、さらにChangeの承認と適用が必要です。</p>
 
 ~~~sh
-npm run knotplane -- export --project shop --environment staging --out knotplane.export.json
-npm run knotplane -- drift /path/to/your-app/knotplane.config.json
-npm run knotplane -- import knotplane.export.json
-npm run knotplane -- import knotplane.export.json --apply
+knotplane export --project shop --environment staging --out knotplane.export.json
+knotplane drift /path/to/your-app/knotplane.config.json
+knotplane import knotplane.export.json
+knotplane import knotplane.export.json --apply
 ~~~
 
-  <h3>SDK、API、MCPの使い分け</h3>
+  <h3>SDKとAPIを使う場合</h3>
 
   <p>`@knotplane/sdk` の `ControlClient` は、管理用NodeプログラムからControl APIを呼ぶためのClientです。ownerのパスワード、session cookie、Capability tokenをブラウザやServiceイメージへ埋め込む用途には使いません。日常的な運用にはCLIを使い、アプリからPlatformを呼ぶ場合は<a href="/docs/platform/#groups">GroupのCapability</a>を発行して、必要な `domain.action` だけを許可します。</p>
 
-  <p>AIツールから読み取り操作をさせる場合はstdio MCP serverを起動します。既定ではEnvironment、Service、Resourceの読み取りだけです。`--allow-propose` を付けるとChangeの提案もできますが、承認と適用はMCP経由ではできません。標準出力はJSON-RPC専用なので、同じプロセスへ人向けのログを出さないでください。</p>
-
-~~~sh
-npm run knotplane -- mcp --environment development --group GROUP_ID
-npm run knotplane -- mcp --environment development --group GROUP_ID --allow-propose
-~~~
+  <p>AIツールからの接続は<a href="#mcp">MCPガイド</a>を参照してください。</p>
 </section>
 
 <section className="doc-section" id="bindings">
@@ -179,7 +175,7 @@ npm run knotplane -- mcp --environment development --group GROUP_ID --allow-prop
   <p>設定を反映する前後に、ServiceごとにBindingファイルを生成します。Serviceが一つしかない設定では `--service` は不要です。複数ある場合は必須です。生成ファイルは生成物として扱い、手で編集しません。</p>
 
 ~~~sh
-npm run knotplane -- generate /path/to/your-app/knotplane.config.json \
+knotplane generate /path/to/your-app/knotplane.config.json \
   --service api --out /path/to/your-app/src/knotplane.generated.ts
 ~~~
 
@@ -303,9 +299,9 @@ await serveRPC(defineRPC({
   <p>設定をplanまたはdeployした後に、呼び出し側のBindingを生成します。生成ファイルにはowner credential、秘密鍵、内部URLは含まれず、型付きのClientだけが入ります。</p>
 
 ~~~sh
-npm run knotplane -- plan /path/to/your-app/knotplane.config.json
-npm run knotplane -- deploy /path/to/your-app/knotplane.config.json
-npm run knotplane -- generate /path/to/your-app/knotplane.config.json \
+knotplane plan /path/to/your-app/knotplane.config.json
+knotplane deploy /path/to/your-app/knotplane.config.json
+knotplane generate /path/to/your-app/knotplane.config.json \
   --service api --out /path/to/your-app/src/knotplane.generated.ts
 ~~~
 
@@ -329,11 +325,11 @@ const result = await env.BOT
   <p>RPC契約やBindingだけを更新・削除する場合も、通常のChangeとして確認します。Productionでは出力されたChange IDを承認・適用します。`usage` は呼び出し元、method、結果、所要時間のメタデータを表示します。入力本文やBinding keyは記録しません。</p>
 
 ~~~sh
-npm run knotplane -- rpc plan api --environment production \
+knotplane rpc plan api --environment production \
   --data '{"rpcBindings":{"BOT":{"service":"bot","version":"v1","methods":["getGuild","updateGuild"]}}}'
-npm run knotplane -- changes approve CHANGE_ID
-npm run knotplane -- changes apply CHANGE_ID
-npm run knotplane -- rpc usage bot --environment production
+knotplane changes approve CHANGE_ID
+knotplane changes apply CHANGE_ID
+knotplane rpc usage bot --environment production
 ~~~
 
   <ul>
