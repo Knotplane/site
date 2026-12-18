@@ -1,4 +1,6 @@
 /* Documentation layout. Shared variables and base styles live in global.css. */
+html:has(.docs-shell) { scroll-behavior: auto; }
+
 .docs-header {
   display: flex;
   align-items: center;
