@@ -103,7 +103,13 @@ node scripts/promote-installer.mjs ../installer <確認済みのコミットSHA>
 
 ## 本体のバージョンを固定する
 
-Linux 内で、取得・確認したインストーラーに `--version v0.1.1` を渡すと、その版の `/releases/v0.1.1/images.env` を利用します。指定なしの場合は従来の安定版マニフェストを利用します。固定版のマニフェストは上書きしません。公開版と変更点は [Core の GitHub Releases](https://github.com/Knotplane/core/releases) を参照してください。
+Linux 内で、取得・確認したインストーラーに `--version v0.1.1` を渡すと、その版の `/releases/v0.1.1/images.env` を利用します。指定なしの場合は最新の検証済み安定版を利用します。固定版のマニフェストは上書きしません。公開版と変更点は [Core の GitHub Releases](https://github.com/Knotplane/core/releases) を参照してください。
+
+### Coreの安定版を自動公開する
+
+[Follow stable Core releases](https://github.com/Knotplane/site/actions/workflows/follow-core-releases.yml) は、Coreで安定版を公開すると定期的に確認します。イメージ公開Actionsの成功、添付manifestとComposeのSHA-256、3イメージのAMD64／ARM64・コミットを検証し、使い捨てのDockerでControlとAgentが起動した場合だけ、版指定用と既定配布用のmanifestを更新します。検証失敗時、またはCoreの公開版が現在の配布版より古い場合は更新されません。必要ならActionsから手動実行もできます。
+
+この処理は `install.sh` や既存ホストの状態を変更しません。新しいhost commandが必要な場合は、先にレビュー済みの内容をサイトにchecksum付きで配置してください。
 
 ## GHCRイメージの配布ファイルを生成する
 
