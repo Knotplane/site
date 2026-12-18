@@ -679,11 +679,56 @@ macos_desktop_compose() {
     --file "$desktop_state/compose.yaml" "$@"
 }
 
+macos_desktop_probe() {
+  command -v docker >/dev/null 2>&1 || fail 'install and start Docker Desktop or use --vm'
+  [[ -S "$HOME/.docker/run/docker.sock" && ! -L "$HOME/.docker/run/docker.sock" && -O "$HOME/.docker/run/docker.sock" ]] ||
+    fail 'Docker Desktop user socket is not available; start Docker Desktop first or use --vm'
+  context_endpoint=$(env -i PATH="$PATH" HOME="$HOME" docker context inspect desktop-linux \
+    --format '{{.Endpoints.docker.Host}}') || fail 'Docker Desktop desktop-linux context was not found; use --vm for a separate VM'
+  [[ $context_endpoint == "$desktop_endpoint" ]] || fail 'desktop-linux context does not point to the local Docker Desktop user socket; use --vm for a separate VM'
+  engine=$(macos_desktop_docker info --format '{{.OSType}}|{{.OperatingSystem}}|{{.ID}}|{{.ServerVersion}}|{{.MemTotal}}') ||
+    fail 'Docker Desktop Linux engine is not running; start it first or use --vm'
+  IFS='|' read -r engine_os engine_name engine_id engine_version engine_memory <<<"$engine"
+  [[ $engine_os == linux && $engine_name == 'Docker Desktop' ]] ||
+    fail 'expected the local Docker Desktop Linux engine (not Colima, Windows containers, or a remote context)'
+  [[ ${engine_version%%.*} =~ ^[1-9][0-9]{0,2}$ ]] && (( ${engine_version%%.*} >= 28 )) ||
+    fail 'Docker Engine 28 or higher is required for safe localhost port publishing'
+  [[ $engine_memory =~ ^[0-9]{1,15}$ ]] && (( engine_memory >= MINIMUM_MEMORY_KIB * 1024 )) ||
+    fail 'assign at least 4 GiB of memory to Docker Desktop'
+  [[ $engine_id =~ ^[a-zA-Z0-9:_-]{8,128}$ ]] || fail 'Docker Desktop did not report a valid engine ID'
+  macos_desktop_docker compose version >/dev/null || fail 'Docker Compose plugin is unavailable'
+}
+
+macos_desktop_assert_fresh() {
+  # Never adopt or overwrite an existing project, even an inactive one.
+  [[ ! -e $desktop_state && ! -L $desktop_state ]] || fail 'Docker Desktop state already exists; run --existing-docker --console or see the VM guide for recovery'
+  existing=$(macos_desktop_docker ps -aq --filter 'label=com.docker.compose.project=knotplane') || fail 'cannot enumerate containers'
+  [[ -z $existing ]] || fail 'an existing Knotplane Compose project was found'
+  existing=$(macos_desktop_docker volume ls -q) || fail 'cannot enumerate volumes'
+  if grep -Eq '^knotplane_' <<<"$existing"; then fail 'existing Knotplane Docker volumes were found'; fi
+  existing=$(macos_desktop_docker network ls --format '{{.Name}}') || fail 'cannot enumerate networks'
+  if grep -Eq '^knotplane_' <<<"$existing"; then fail 'an existing Knotplane Docker network was found'; fi
+}
+
+macos_desktop_confirm() {
+  local confirmation
+  [[ -t 1 ]] || fail 'interactive confirmation unavailable; use --existing-docker to opt in or --vm for a separate VM'
+  if ! {
+    printf '%s\n' 'Knotplane will use your local Docker Desktop engine. Its Agent will have full access to this engine, including other containers, images, volumes and shared files accessible to the engine.' >&3
+    printf '%s\n' 'If the engine is shared or has sensitive workloads, choose --vm instead.' >&3
+    printf 'Type yes to use Docker Desktop, or press Enter to cancel: ' >&3
+    IFS= read -r confirmation <&3
+  } 3<>/dev/tty; then
+    fail 'could not confirm on a terminal; use --existing-docker to opt in or --vm for a separate VM'
+  fi
+  [[ $confirmation == yes ]] || fail 'Docker Desktop was not selected; no changes made. Use --vm for a separate VM'
+}
+
 macos_desktop_main() (
   local desktop_state="$HOME/.knotplane-docker-desktop"
   local desktop_endpoint="unix://$HOME/.docker/run/docker.sock"
   local context_endpoint engine engine_os engine_name engine_id existing object engine_version engine_memory download='' digest token response flag
-  local action=install
+  local expected_engine_id action=install
   while (($#)); do
     flag=$1; shift
     case "$flag" in
@@ -708,24 +753,7 @@ macos_desktop_main() (
 
   [[ $(id -u) != 0 ]] || fail 'run the macOS installer without sudo'
   [[ $HOME == /* && $HOME != *$'\n'* && $HOME != *$'\r'* ]] || fail 'invalid home directory'
-  command -v docker >/dev/null 2>&1 || fail 'install and start Docker Desktop or run without --existing-docker for a separate VM'
-  [[ -S "$HOME/.docker/run/docker.sock" && ! -L "$HOME/.docker/run/docker.sock" && -O "$HOME/.docker/run/docker.sock" ]] ||
-    fail 'Docker Desktop user socket is not available; start Docker Desktop first'
-  context_endpoint=$(env -i PATH="$PATH" HOME="$HOME" docker context inspect desktop-linux \
-    --format '{{.Endpoints.docker.Host}}') || fail 'Docker Desktop desktop-linux context was not found'
-  [[ $context_endpoint == "$desktop_endpoint" ]] || fail 'desktop-linux context does not point to the local Docker Desktop user socket'
-  engine=$(macos_desktop_docker info --format '{{.OSType}}|{{.OperatingSystem}}|{{.ID}}|{{.ServerVersion}}|{{.MemTotal}}') ||
-    fail 'Docker Desktop Linux engine is not running'
-  IFS='|' read -r engine_os engine_name engine_id engine_version engine_memory <<<"$engine"
-  [[ $engine_os == linux && $engine_name == 'Docker Desktop' ]] ||
-    fail 'expected the local Docker Desktop Linux engine (not Colima, Windows containers, or a remote context)'
-  [[ ${engine_version%%.*} =~ ^[1-9][0-9]{0,2}$ ]] && (( ${engine_version%%.*} >= 28 )) ||
-    fail 'Docker Engine 28 or higher is required for safe localhost port publishing'
-  [[ $engine_memory =~ ^[0-9]{1,15}$ ]] && (( engine_memory >= MINIMUM_MEMORY_KIB * 1024 )) ||
-    fail 'assign at least 4 GiB of memory to Docker Desktop'
-  [[ $engine_id =~ ^[a-zA-Z0-9:_-]{8,128}$ ]] || fail 'Docker Desktop did not report a valid engine ID'
-  macos_desktop_docker compose version >/dev/null || fail 'Docker Compose plugin is unavailable'
-
+  macos_desktop_probe
   REQUESTED_VERSION=${REQUESTED_VERSION:-}
   MANIFEST_URL="$DEFAULT_MANIFEST_URL"
   if [[ -n $REQUESTED_VERSION ]]; then MANIFEST_URL="$RELEASE_ORIGIN/$REQUESTED_VERSION/images.env"; fi
@@ -751,14 +779,7 @@ macos_desktop_main() (
     return
   fi
 
-  # Never adopt or overwrite an existing project, even an inactive one.
-  [[ ! -e $desktop_state && ! -L $desktop_state ]] || fail 'Docker Desktop state already exists; see the VM guide for recovery'
-  existing=$(macos_desktop_docker ps -aq --filter 'label=com.docker.compose.project=knotplane') || fail 'cannot enumerate containers'
-  [[ -z $existing ]] || fail 'an existing Knotplane Compose project was found'
-  existing=$(macos_desktop_docker volume ls -q) || fail 'cannot enumerate volumes'
-  if grep -Eq '^knotplane_' <<<"$existing"; then fail 'existing Knotplane Docker volumes were found'; fi
-  existing=$(macos_desktop_docker network ls --format '{{.Name}}') || fail 'cannot enumerate networks'
-  if grep -Eq '^knotplane_' <<<"$existing"; then fail 'an existing Knotplane Docker network was found'; fi
+  macos_desktop_assert_fresh
   load_manifest; validate_release_values
   download=$(mktemp)
   curl --fail --show-error --silent --location --proto '=https' --tlsv1.2 "$(compose_url)" --output "$download"
@@ -768,6 +789,13 @@ macos_desktop_main() (
     say "Validated local Docker Desktop and immutable release $(release_id); no changes made"
     return
   fi
+  expected_engine_id=$engine_id
+  if [[ ${macos_selected_desktop:-explicit} == auto ]]; then macos_desktop_confirm; fi
+  # Recheck the target after downloads/confirmation, before persisting state or changing the daemon.
+  macos_desktop_probe
+  [[ $engine_id == "$expected_engine_id" ]] || fail 'the Docker Desktop engine changed during preflight; no changes made'
+  macos_desktop_assert_fresh
+  say 'Using your local Docker Desktop engine. Knotplane Agent has full access to that engine; use a separate VM if it is shared or contains sensitive workloads.'
   mkdir -m 700 -- "$desktop_state" || fail 'cannot create fresh Docker Desktop install state'
   install -m 0600 "$MANIFEST_FILE" "$desktop_state/images.env"
   install -m 0600 "$download" "$desktop_state/compose.yaml"
@@ -781,7 +809,6 @@ KNOTPLANE_ROUTE_BIND=127.0.0.1
 KNOTPLANE_HTTP_PORT=8080
 KNOTPLANE_HTTPS_PORT=8443
 DESKTOP
-  say 'Using your local Docker Desktop engine. Knotplane Agent has full access to that engine; use a separate VM if it is shared or contains sensitive workloads.'
   macos_desktop_docker pull "$KNOTPLANE_MEDIA_WORKER_IMAGE"
   macos_desktop_compose pull control agent ingress
   macos_desktop_compose up --no-build -d || fail 'Docker Desktop activation failed; state was kept. See the VM guide'
@@ -799,7 +826,7 @@ DESKTOP
             return
           fi
         fi
-        say 'Private console: http://localhost:4310. Use --existing-docker --console in a terminal to display the setup URL.'
+        say 'Private console: http://localhost:4310. Use --console or --existing-docker --console in a terminal to display the setup URL.'
         return
       fi
     fi
@@ -840,9 +867,6 @@ macos_main() (
   local -a ssh_opts guest_args
   while (($#)); do
     case "$1" in
-      --help|-h)
-        printf '%s\n' 'Usage (macOS): install.sh [--version vX.Y.Z] [--local-only]' '       install.sh --console' '       install.sh --existing-docker [--version vX.Y.Z | --console | --check]' 'Installs a private Ubuntu VM using Multipass. See https://github.com/Knotplane/installer/tree/main/vm'
-        return 0 ;;
       --version)
         (($# >= 2)) || fail '--version needs a value'
         [[ $2 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'use --version vX.Y.Z'
@@ -854,7 +878,7 @@ macos_main() (
       --check|--dry-run)
         [[ $action != console ]] || fail '--console cannot be combined with --check'
         action=check; shift ;;
-      --public-ip) fail 'macOS uses private ingress by default. For explicit public-IP deployments, see https://github.com/Knotplane/installer/tree/main/vm' ;;
+      --public-ip) fail 'macOS host installers are local-only. For explicit public-IP deployments, prepare the VM first and install inside it: https://github.com/Knotplane/installer/tree/main/vm' ;;
       *) fail "unsupported macOS option: $1" ;;
     esac
   done
@@ -941,12 +965,90 @@ macos_main() (
   fi
 )
 
+macos_dispatch() (
+  local backend=auto action=install help=0 version_seen=0 public=0
+  local option desktop_context='' desktop_socket="$HOME/.docker/run/docker.sock"
+  local desktop_state="$HOME/.knotplane-docker-desktop" vm_state="$HOME/.knotplane-vm"
+  local macos_selected_desktop=explicit
+  local -a forwarded
+  forwarded=()
+  while (($#)); do
+    option=$1; shift
+    case "$option" in
+      --existing-docker|--vm)
+        [[ $backend == auto || $backend == "$option" ]] || fail '--existing-docker and --vm cannot be combined'
+        backend=$option ;;
+      --check|--dry-run)
+        [[ $action != console ]] || fail '--check and --console cannot be combined'
+        action=check; forwarded+=("$option") ;;
+      --console)
+        [[ $action != check ]] || fail '--check and --console cannot be combined'
+        action=console; forwarded+=("$option") ;;
+      --version)
+        (($#)) || fail '--version needs a value'
+        [[ $1 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'use --version vX.Y.Z'
+        version_seen=1; forwarded+=("$option" "$1"); shift ;;
+      --local-only) forwarded+=("$option") ;;
+      --public-ip) public=1; if (($#)); then shift; fi ;;
+      --help|-h) help=1 ;;
+      *) fail "unsupported macOS option: $option" ;;
+    esac
+  done
+  if ((help)); then
+    if [[ $backend == --existing-docker ]]; then macos_desktop_main --help; return; fi
+    printf '%s\n' 'Usage (macOS): install.sh [--existing-docker | --vm] [--version vX.Y.Z] [--check]' \
+      '       install.sh [--existing-docker | --vm] --console' \
+      'Interactive installs prefer verified local Docker Desktop and ask before enabling Agent access.' \
+      'Use --vm for a private Multipass VM, or choose --existing-docker explicitly in automation.' \
+      'For public deployments, see https://github.com/Knotplane/installer/tree/main/vm'
+    return 0
+  fi
+  if ((public)); then
+    fail 'macOS host installers are local-only. For explicit public-IP deployments, prepare the VM first and install inside it: https://github.com/Knotplane/installer/tree/main/vm'
+  fi
+  [[ $(id -u) != 0 ]] || fail 'run the macOS installer without sudo'
+  [[ $HOME == /* && $HOME != *$'\n'* && $HOME != *$'\r'* ]] || fail 'invalid home directory'
+  [[ $action != console || $version_seen == 0 ]] || fail '--version cannot be combined with --console'
+  # Bash 3.2 treats an empty array as unset under nounset.
+  set -- ${forwarded[@]+"${forwarded[@]}"}
+  if [[ $backend == --vm ]]; then macos_main "$@"; return; fi
+  if [[ $backend == --existing-docker ]]; then macos_desktop_main "$@"; return; fi
+
+  if [[ $action == console ]]; then
+    if [[ -e $desktop_state || -L $desktop_state ]]; then
+      [[ ! -e $vm_state && ! -L $vm_state ]] || fail 'multiple macOS installations found; use --existing-docker --console or --vm --console'
+      macos_desktop_main "$@"
+    else
+      macos_main "$@"
+    fi
+    return
+  fi
+
+  if [[ $action == install ]]; then
+    [[ ! -e $vm_state && ! -L $vm_state && ! -e $desktop_state && ! -L $desktop_state ]] ||
+      fail 'macOS installer state already exists; use --console if installation succeeded or see the VM guide'
+    [[ -t 1 ]] || fail 'non-interactive macOS install: choose --existing-docker for local Docker Desktop or --vm for a separate VM'
+  fi
+
+  # A present IPC path or Desktop context is a candidate, not trusted evidence.
+  # Reject unsupported/stale/mismatched candidates in the full probe rather than
+  # silently switching to a different backend. Do not query the active context.
+  if command -v docker >/dev/null 2>&1; then
+    desktop_context=$(env -i PATH="$PATH" HOME="$HOME" docker context inspect desktop-linux \
+      --format '{{.Endpoints.docker.Host}}' 2>/dev/null) || desktop_context=''
+  fi
+  if [[ -e $desktop_socket || -L $desktop_socket || -n $desktop_context ]]; then
+    macos_selected_desktop=auto
+    macos_desktop_main "$@"
+  else
+    say 'No local Docker Desktop endpoint found; using the separate Multipass VM path.'
+    macos_main "$@"
+  fi
+)
+
 if [[ ${KNOTPLANE_INSTALLER_LIBRARY:-} != 1 ]]; then
   case "$(uname -s)" in
-    Darwin)
-      desktop_requested=0
-      for option in "$@"; do [[ $option != --existing-docker ]] || desktop_requested=1; done
-      if ((desktop_requested)); then macos_desktop_main "$@"; else macos_main "$@"; fi ;;
+    Darwin) macos_dispatch "$@" ;;
     *) main "$@" ;;
   esac
 fi

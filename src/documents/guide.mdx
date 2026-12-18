@@ -17,17 +17,21 @@ sudo bash /tmp/knotplane-install.sh`}</code></pre><p>ソースと検証手順は
   <h3 id="vm-hosts">macOS・Windowsをホストにする</h3>
   <p>物理マシンが macOS や Windows Server でも、Knotplane のサーバーは Ubuntu 24.04 の Linux VM 内に置けます。実機での常時運用やネイティブ動作を保証するものではありません。</p>
   <ul>
-  <li><strong>macOS（Multipass）</strong>：標準の <code>install.sh</code> を <code>sudo</code> なしで実行すると、専用の Ubuntu 24.04 VM を用意してローカル専用で導入します。Apple silicon では ARM64 の Ubuntu が使われます。公開設定を先に決めたい場合は、VM だけを準備する手順を選んでください。</li>
+  <li><strong>macOS</strong>：端末から実行すると、確認済みのローカル Docker Desktop を優先します。Docker Desktop のソケットも設定も見つからない場合は、専用の Ubuntu 24.04 VM を使うと表示します。Apple silicon の専用VMでは ARM64 の Ubuntu が使われます。</li>
   <li><strong>Windows Server（Hyper-V）</strong>：Ubuntu の第2世代 VM を用意します。ネットワークは運用者が選んだ既存の仮想スイッチを使います。Ubuntu のセットアップを済ませてから、VM 内でインストーラーを実行します。</li>
   </ul>
-  <h4>macOSですでにDocker Desktopを使っている場合</h4>
-  <p>Linuxコンテナで動作中のローカル Docker Desktop（Engine 28以上、割り当てメモリ4 GiB以上）があれば、専用VMを増やさずに入れられます。Macの端末で、<code>sudo</code> なしで実行してください。</p>
-  <pre><code>{`# 変更せずに事前チェック
+  <h4>macOSのターミナルから実行</h4>
+  <p>Macでは <code>sudo</code> を付けません。起動済みのローカル Docker Desktop（Linuxコンテナ、Engine 28以上、割り当てメモリ4 GiB以上）が確認できたら、AgentにDockerエンジン全体へのアクセスを与えることを表示します。<code>yes</code> と入力するまでインストールは始まりません。</p>
+  <pre><code>{`curl -fsSL https://knotplane.tah5882.dev/install.sh | bash`}</code></pre>
+  <p>Docker Desktop が停止中、設定が検証できない、または既存のKnotplaneと競合する場合は停止します。別の環境に勝手に切り替えません。共有エンジンや重要なデータがある場合は、専用VMを使ってください。</p>
+  <pre><code>{`# Docker Desktop の事前確認。ホストには変更を加えない
 curl -fsSL https://knotplane.tah5882.dev/install.sh | bash -s -- --existing-docker --check
-# インストール
-curl -fsSL https://knotplane.tah5882.dev/install.sh | bash -s -- --existing-docker`}</code></pre>
-  <p>利用できるのはこのMacからだけです。Docker Desktop自体は裏でLinux VMを使います。KnotplaneのAgentは同じDockerエンジン上の他コンテナやボリュームにもアクセスできるため、共有エンジンや重要なデータがある環境では専用VMを選んでください。この導入経路は模擬環境のテストのみで、実際のDocker Desktopでは未確認です。</p>
-  <p>初回の登録リンクをあとから表示するには、インストールと同じコマンドに <code>{`--console`}</code> を加えます。登録リンクは共有しないでください。</p>
+# 動作中であることを確認してから Docker Desktop を明示選択
+curl -fsSL https://knotplane.tah5882.dev/install.sh | bash -s -- --existing-docker
+# 専用の Multipass VM を明示選択
+curl -fsSL https://knotplane.tah5882.dev/install.sh | bash -s -- --vm`}</code></pre>
+  <p>端末を介さないスクリプトでは <code>{`--existing-docker`}</code> か <code>{`--vm`}</code> の指定が必須です。どちらもローカル専用です。Docker Desktop自体も裏でLinux VMを使います。実際のDocker Desktopでのインストールは未検証です。公開サーバーにする場合は、先に専用VMを準備してから、ネットワークを設定し、そのゲスト内でLinux向け手順を使ってください。</p>
+  <p>初回登録リンクの表示には <code>{`--console`}</code> を使います。両方の導入状態がある場合は <code>{`--existing-docker --console`}</code> または <code>{`--vm --console`}</code> を指定してください。登録リンクは共有しないでください。</p>
   <p>Windows 10/11 の Docker Desktop（WSL 2）は上記とは別の構成で、このインストーラーではまだ検証していません。</p>
   <p><a href="https://github.com/Knotplane/installer/tree/main/vm">macOS・Windows向けのVM導入手順とスクリプト</a></p>
   <details className="guide-details"><summary>公開運用を始める前の確認</summary> <ol> <li><strong>初回インストール前に公開方式を決める。</strong> 直接公開する構成では、公開IPv4のTCP 80 / 443が外部からLinux VMまで届くようにします。NAT環境では外から到達可能なIPv4を指定します。CGNATなどで到達できない場合は直接公開手順を使わず、まずローカル専用で検証します。</li> <li><strong>公開と管理を区別する。</strong> 管理用ポートやセットアップ情報を共有せず、管理アクセスは可能な限りLANやSSH経由に限ります。公開アプリのHTTPSは同じLANではなく外部回線から確認します。</li> <li><strong>再起動と復旧を試す。</strong> ホスト再起動後に人がGUIへログインせずVMとサービスが復帰すること、別のVMへホスト設定とアプリのデータを復元できることを確認します。<a href="/docs/operations/#recovery">ホストバックアップとアプリデータのバックアップ</a>は別です。</li> </ol> </details>
