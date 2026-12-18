@@ -57,7 +57,7 @@ const next = currentIndex >= 0 ? docs[currentIndex + 1] : undefined;
           await navigator.clipboard.writeText(command);
           status.textContent = "コピーしました";
         } catch {
-          status.textContent = "コピーできません。コマンドを選択してコピーしてください。";
+          status.textContent = button.dataset.copyFallback ?? "コピーできません。コマンドを選択してコピーしてください。";
         }
       });
     }

@@ -1,6 +1,7 @@
 ---
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { docs, type DocSlug } from "../../lib/docs-navigation.ts";
+import AgentInstallPrompt from "../../components/AgentInstallPrompt.astro";
 import Guide from "../../documents/guide.mdx";
 import Deploy from "../../documents/deploy.mdx";
 import Connect from "../../documents/connect.mdx";
@@ -13,7 +14,7 @@ import Operations from "../../documents/operations.mdx";
 export const getStaticPaths = () => docs.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
 const { entry } = Astro.props;
 const pages = {
-  start: [Guide], deploy: [Deploy], connect: [Connect],
+  start: [Guide, AgentInstallPrompt], deploy: [Deploy], connect: [Connect],
   developers: [Packages, Sdk, McpGuide], platform: [Platform], operations: [Operations],
 } satisfies Record<DocSlug, unknown[]>;
 ---
