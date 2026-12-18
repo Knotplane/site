@@ -26,7 +26,7 @@ const codeElements = [...renderedText.matchAll(/<code(?:\s[^>]*)?>([\s\S]*?)<\/c
 assert.ok(codeElements.includes(publicInstallCommand), "the LP must use the documented public VPS command");
 assert.ok(codeElements.includes(localInstallCommand), "the LP must use the documented local-only command");
 
-assert.match(html, /href="\/docs\/start\/#vm-hosts"/, "the landing page must offer the VM hosting guide");
+assert.match(html, /href="\/docs\/start\/#vm-hosts">macOS・Windows Server/, "the landing page must offer the VM hosting guide");
 const docsLinks = [...html.matchAll(/href="(\/docs\/[a-z]+\/)#([^"#]+)"/g)];
 assert.ok(docsLinks.length > 0, "the LP must link to at least one documented section");
 for (const [, path, id] of docsLinks) {

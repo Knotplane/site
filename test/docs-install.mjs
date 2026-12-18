@@ -7,6 +7,9 @@ const page = await readFile(fileURLToPath(new URL("../src/layouts/DocsLayout.ast
 const navigation = await readFile(fileURLToPath(new URL("../src/lib/docs-navigation.ts", import.meta.url)), "utf8");
 
 assert.match(guide, /id="install"/);
+assert.match(guide, /id="vm-hosts">macOS・Windows Server/);
+assert.match(guide, /macOS（Apple silicon）[\s\S]*?Multipass[\s\S]*?ARM64/);
+assert.match(guide, /Windows Server[\s\S]*?Hyper-V/);
 assert.match(guide, /id="quickstart"/);
 assert.match(guide, /Ubuntu 24\.04/);
 assert.match(guide, /<h2>インストール<\/h2>/);
