@@ -3,15 +3,15 @@
 
   <p>画面だけでなく、構成をリポジトリの <code>knotplane.config.json</code> として管理できます。先に<a href="#packages">npmからCLIをインストール</a>してください。例ではグローバルに導入した <code>knotplane</code> を使います。</p>
 
-  <details className="guide-details"><summary>ソースからCLIを実行する</summary><p>SDKを開発・検証するときなどは、<a href="https://github.com/Knotplane/sdk">SDKのソース</a>からも実行できます。この場合、コマンド例の先頭の <code>knotplane</code> を <code>{`npm run knotplane --`}</code> に読み替え、SDKのcheckoutで実行します。</p></details>
-
-~~~sh
-git clone https://github.com/Knotplane/sdk.git
+  <details className="guide-details">
+    <summary>ソースからCLIを実行する</summary>
+    <p>SDKを開発・検証するときなどは、<a href="https://github.com/Knotplane/sdk">SDKのソース</a>からも実行できます。この場合、コマンド例の先頭の <code>knotplane</code> を <code>{`npm run knotplane --`}</code> に読み替え、SDKのcheckoutで実行します。</p>
+    <pre><code>{`git clone https://github.com/Knotplane/sdk.git
 cd sdk
 npm ci
 npm run build
-npm run knotplane
-~~~
+npm run knotplane`}</code></pre>
+  </details>
 
   <h3>ログイン先を明示する</h3>
 
