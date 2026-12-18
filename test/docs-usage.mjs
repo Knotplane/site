@@ -1,56 +1,50 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { docs, docPath } from "../src/lib/docs-navigation.ts";
 
-const sourceDirectory = new URL("../src/documents/", import.meta.url);
-const documents = [
-  ["guide.mdx", ["install", "quickstart"], ["01", "02"]],
-  ["deploy.mdx", ["canvas", "deploy", "revisions"], ["03", "04", "05"]],
-  ["connect.mdx", ["github", "environments", "variables", "network", "resources"], ["06", "07", "08", "09", "10"]],
-  ["sdk.mdx", ["cli", "bindings", "rpc"], ["11", "12", "13"]],
-  ["platform.mdx", ["groups", "data", "runtime", "extensions"], ["14", "15", "16", "17"]],
-  ["operations.mdx", ["team", "operations", "recovery", "host"], ["18", "19", "20", "21"]],
-];
+const dist = new URL("../dist/", import.meta.url);
+const load = (path) => readFile(new URL(`${path.slice(1)}index.html`, dist), "utf8");
+const index = await load("/docs/");
+const pages = await Promise.all(docs.map(async (entry) => {
+  const path = docPath(entry.slug);
+  return { ...entry, path, html: await load(path) };
+}));
+const html = pages[0].html;
+const allHtml = [index, ...pages.map((page) => page.html)];
+const pageByPath = new Map(pages.map(({ path, html }) => [path, html]));
+pageByPath.set("/docs/", index);
 
-const expectedIds = documents.flatMap(([, ids]) => ids);
-const page = await readFile(fileURLToPath(new URL("../src/pages/docs/index.astro", import.meta.url)), "utf8");
-const html = await readFile(fileURLToPath(new URL("../dist/docs/index.html", import.meta.url)), "utf8");
-
-for (const [file, ids, numbers] of documents) {
-  const document = await readFile(fileURLToPath(new URL(file, sourceDirectory)), "utf8");
-
-  for (const [id, number] of ids.map((id, index) => [id, numbers[index]])) {
-    assert.match(document, new RegExp(`<section className="doc-section" id="${id}">`));
-    assert.match(document, new RegExp(`<div className="section-heading"><span>${number}</span><h3>`));
-    assert.match(html, new RegExp(`<section class="doc-section" id="${id}">`));
-    assert.match(html, new RegExp(`href="#${id}"`));
+assert.doesNotMatch(index, /<section class="doc-section"/, "the index should route readers, not render the full manual");
+assert.match(index, /class="docs-anchor-link"/, "legacy deep links have a clickable no-script fallback");
+assert.match(index, /window\.location\.replace/, "old bookmarked fragments should redirect to their dedicated page");
+for (const { path, html, sections } of pages) {
+  assert.match(index, new RegExp(`href="${path}"`));
+  assert.match(html, /aria-label="ドキュメント目次"/);
+  assert.match(html, /aria-label="このページの目次"/);
+  assert.ok([...html.matchAll(/<a [^>]+aria-current="page"[^>]*>/g)].some(([tag]) => tag.includes(`href="${path}"`)));
+  assert.equal([...html.matchAll(/<h1(?: >|>)/g)].length, 1, "every detail page must have one main heading");
+  for (const [id] of sections) {
+    assert.ok(index.includes(`id="${id}"`), `the index must preserve the old #${id} fragment`);
+    assert.ok(index.includes(`href="${path}#${id}"`), `the index must link to its replacement ${path}#${id}`);
+    assert.ok(html.includes(`id="${id}"`), `${path} must render section #${id}`);
+    assert.ok(html.includes(`href="#${id}"`), `${path} must navigate to section #${id}`);
   }
 }
-
-for (const file of documents.slice(1).map(([file]) => file.replace(".mdx", ""))) {
-  const component = file[0].toUpperCase() + file.slice(1);
-  assert.match(page, new RegExp(`import ${component} from "\\.\\./\\.\\./documents/${file}\\.mdx";`));
-  assert.match(page, new RegExp(`<${component} />`));
+for (const source of allHtml) {
+  const ids = [...source.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+  assert.equal(new Set(ids).size, ids.length, "page IDs must be unique");
+  for (const [, path, id] of source.matchAll(/href="(\/docs\/(?:[a-z]+\/)?)#([^"]+)"/g)) {
+    assert.ok(pageByPath.get(path)?.includes(`id="${id}"`), `link ${path}#${id} must resolve to an actual fragment`);
+  }
+  for (const [, id] of source.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(ids.includes(id), `local link #${id} must resolve on its page`);
+  }
 }
-
-assert.deepEqual(new Set(expectedIds).size, expectedIds.length, "section IDs must be unique");
-assert.match(page, /navigationGroups/);
-assert.match(page, /docs-nav-scroll/);
-assert.match(html, /aria-label="ドキュメント目次"/);
-assert.match(html, /KNOTPLANE \/ GUIDE/);
-
-assert.match(html, /id="vm-hosts"/, "the VM installation guide must be visible");
-assert.ok(html.includes("https://github.com/Knotplane/installer/tree/main/vm"), "the VM guide must link to the supported provisioning scripts");
-
-const navigation = html.match(/<nav class="docs-nav-scroll">([\s\S]*?)<\/nav>/)?.[1];
-assert.ok(navigation, "the built page must contain the grouped navigation");
-const navigationIds = [...navigation.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id);
-assert.deepEqual(navigationIds, expectedIds, "navigation must follow the document order");
-
-const htmlIds = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
-for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {
-  assert.ok(htmlIds.has(target), `internal link #${target} must point to an element on the page`);
-}
+assert.ok(html.includes("https://github.com/Knotplane/installer/tree/main/vm"), "the VM guide must link to provisioning scripts");
+const developers = pageByPath.get("/docs/developers/");
+for (const name of ["cli", "sdk", "config", "rpc", "drizzle", "core"]) assert.ok(developers.includes(`@knotplane/${name}`));
+assert.match(developers, /stdio/);
+assert.match(developers, /バージョンを選ぶ/);
 
 const inspectedInstallCommand = `curl --fail --show-error --location --proto '=https' --tlsv1.2 https://knotplane.tah5882.dev/install.sh --output /tmp/knotplane-install.sh
 less /tmp/knotplane-install.sh
@@ -72,4 +66,4 @@ for (const [index, code] of codeElements.entries()) {
   assert.doesNotMatch(code, /[“”‘’–—]/, "code examples must not contain smart quotes or smart dashes");
 }
 
-process.stdout.write(`usage documentation test passed for ${expectedIds.length} sections\n`);
+process.stdout.write(`usage documentation test passed for ${pages.length} topic pages and all linked sections\n`);

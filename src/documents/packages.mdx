@@ -1,0 +1,26 @@
+<section className="doc-section" id="packages">
+  <div className="section-heading"><h2>パッケージ一覧と導入</h2></div>
+
+  <p>CLIとTypeScript SDKは、既に動いているKnotplaneに接続する開発者向けツールです。サーバー自体を立てる場合は<a href="/docs/start/#install">インストーラー</a>から始めてください。SDKの実行にはNode.js 24以上が必要です。</p>
+
+  <div className="callout"><strong>配布状況</strong><br />以下はSDK workspaceのパッケージです。npmからのインストールは公開後に利用できます。それまでは<a href="#cli">CLIのソースからの導入</a>を使ってください。</div>
+
+  <table>
+    <thead><tr><th scope="col">名前</th><th scope="col">用途</th></tr></thead>
+    <tbody>
+      <tr><td><code>@knotplane/cli</code></td><td>構成の検証・デプロイ、ログ、ロールバック、Binding型の生成、stdioのMCP。</td></tr>
+      <tr><td><code>@knotplane/sdk</code></td><td>Bindingの検証、PostgreSQL・Valkey接続、Control Plane API Client。</td></tr>
+      <tr><td><code>@knotplane/config</code></td><td><code>defineProject()</code>とプロジェクト構成の検証。</td></tr>
+      <tr><td><code>@knotplane/rpc</code></td><td>明示したService RPCのProvider、型付きClient、ルーティング。</td></tr>
+      <tr><td><code>@knotplane/drizzle</code></td><td>Drizzle用アダプター。PostgreSQL、MySQL・MariaDB、SQLiteの用途別エントリーポイントを提供。</td></tr>
+      <tr><td><code>@knotplane/core</code></td><td>設定・Binding・APIの共有型。Knotplaneサーバー本体ではありません。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>バージョンを選ぶ</h3>
+  <ul>
+    <li><strong>サーバー本体（Core）:</strong> <a href="https://github.com/Knotplane/core/releases">CoreのGitHub Releases</a>がサーバーのリリース情報。インストーラーの <code>{`--version vX.Y.Z`}</code> はこの版を選びます。</li>
+    <li><strong>インストーラー:</strong> サーバーを導入するスクリプト。<a href="https://github.com/Knotplane/installer">installerリポジトリ</a>で管理し、サーバーやSDKとは別に更新します。</li>
+    <li><strong>SDK・CLI:</strong> <a href="https://github.com/Knotplane/sdk">SDKリポジトリ</a>のNode.jsパッケージ。npmパッケージの版はサーバーの版と独立しています。数字が同じかどうかでAPI互換性を判断しないでください。</li>
+  </ul>
+</section>

@@ -1,9 +1,9 @@
 <section className="doc-section" id="github">
-  <div className="section-heading"><span>06</span><h3>GitHubから継続してデプロイする</h3></div>
+  <div className="section-heading"><h2>GitHubから継続してデプロイする</h2></div>
 
   <p>GitHub連携は、サービスを作って動作を確かめた後に設定します。Knotplaneは選んだブランチを固定したcommitに解決してビルドします。自動デプロイとPR Previewは別々に有効化できます。</p>
 
-  <h4>GitHub Appを一度だけ接続する</h4>
+  <h3>GitHub Appを一度だけ接続する</h3>
 
   <ol>
     <li>管理画面のアカウントメニューから <strong>GitHub App</strong> を開きます。</li>
@@ -13,7 +13,7 @@
 
   <p>GitHubから到達できるHTTPSの管理画面URLが必要です。<code>localhost</code>やSSHトンネルのURLのままではWebhookを受け取れません。Appには、接続したいリポジトリだけをインストールしてください。秘密鍵、installation token、Webhook secretがサービスコンテナへ渡ることはありません。Appを切断するとApp経由で作った接続だけが外れます。AppそのものとGitHub側のインストールは削除されず、手動WebhookのGit連携も引き続き使えます。</p>
 
-  <h4>リポジトリをサービスへ結び付ける</h4>
+  <h3>リポジトリをサービスへ結び付ける</h3>
 
   <ol>
     <li>Canvasで対象のServiceを選び、右側の <strong>GitHub連携を設定</strong> を開きます。新規なら <strong>＋ 作成</strong> の <strong>GitHub repository</strong> から始められます。</li>
@@ -27,11 +27,11 @@
 </section>
 
 <section className="doc-section" id="environments">
-  <div className="section-heading"><span>07</span><h3>Environmentを使い分ける</h3></div>
+  <div className="section-heading"><h2>Environmentを使い分ける</h2></div>
 
   <p>Environmentは一つのProject内でアプリ構成を分ける単位です。EnvironmentごとにPrivate NetworkとResourceが分かれます。画面上部のEnvironment名を選んで切り替え、右端の <strong>＋</strong> から追加します。名前は小文字の英数字とハイフンで付けます。</p>
 
-  <h4>stagingを作り、productionへ構成を送る</h4>
+  <h3>stagingを作り、productionへ構成を送る</h3>
 
   <ol>
     <li>productionを選び、Environmentの <strong>＋</strong> から <code>staging</code> を作成します。productionまたは <code>prod</code> は既定で保護され、保護を選んだEnvironmentも承認なしには変更されません。</li>
@@ -42,7 +42,7 @@
 
   <p>同期で送られるのは構成とBindingです。変数の値、Secret、アプリのデータ、custom domainはコピーされません。選択したServiceが使うResourceや接続先も、送る側で一緒に選ぶか、互換性のある対象が先に必要です。失敗したときは、ActivityのChange詳細から不足している依存を確認します。</p>
 
-  <h4>短期間のPreviewを作る</h4>
+  <h3>短期間のPreviewを作る</h3>
 
   <p>画面上部の <strong>Preview</strong> で元Environment、名前、期限を指定すると、一時EnvironmentとChangeが作られます。GitHub連携でPreviewを有効にした場合も、同じリポジトリのPRごとに一時Environmentが作られます。Environmentタブの <strong>×</strong> で閉じられ、期限後も閉じます。</p>
 
@@ -50,7 +50,7 @@
 </section>
 
 <section className="doc-section" id="variables">
-  <div className="section-heading"><span>08</span><h3>環境変数とSecretを安全に渡す</h3></div>
+  <div className="section-heading"><h2>環境変数とSecretを安全に渡す</h2></div>
 
   <p>値を複数のServiceで共有する場合は、画面上部の <strong>Vars</strong> を使います。<strong>プロジェクト</strong> は全Environmentの既定値、<strong>環境</strong> はそのEnvironmentだけの上書きです。Serviceの <strong>設定</strong> にある <strong>環境変数</strong> は、そのServiceだけの最終上書きです。解決順は Project → Environment → Service です。</p>
 
@@ -68,15 +68,15 @@
 </section>
 
 <section className="doc-section" id="network">
-  <div className="section-heading"><span>09</span><h3>通信と公開URLを設定する</h3></div>
+  <div className="section-heading"><h2>通信と公開URLを設定する</h2></div>
 
-  <h4>同じEnvironment内の通信</h4>
+  <h3>同じEnvironment内の通信</h3>
 
   <p>同じEnvironmentのWeb serviceは、Canvasで線を引かなくても互いに名前で到達できます。たとえば <code>backend</code> がport 3000なら、同じEnvironment内から <code>{`http://backend.knotplane.internal:3000`}</code> を使えます。Environmentをまたぐ通信や、Bot/JobへのHTTP公開はできません。</p>
 
-  <p>接続をコードへ明示して渡すときは、Serviceを選び <strong>Bindingを追加</strong> を押し、接続先を選びます。Web service同士なら <strong>リンク</strong>として <code>BACKEND</code> のような環境変数に内部URLを注入できます。PostgreSQLやValkeyなら <strong>Resource Binding</strong>として接続URLと資格情報を渡せます。どちらもネットワーク権限を増やす操作ではありません。Canvasの線は片方向の通信を表すものでもありません。より詳しい生成SDKとRPCは <a href="#bindings">Binding</a> を参照してください。</p>
+  <p>接続をコードへ明示して渡すときは、Serviceを選び <strong>Bindingを追加</strong> を押し、接続先を選びます。Web service同士なら <strong>リンク</strong>として <code>BACKEND</code> のような環境変数に内部URLを注入できます。PostgreSQLやValkeyなら <strong>Resource Binding</strong>として接続URLと資格情報を渡せます。どちらもネットワーク権限を増やす操作ではありません。Canvasの線は片方向の通信を表すものでもありません。より詳しい生成SDKとRPCは <a href="/docs/developers/#bindings">Binding</a> を参照してください。</p>
 
-  <h4>独自ドメインでWeb serviceを公開する</h4>
+  <h3>独自ドメインでWeb serviceを公開する</h3>
 
   <ol>
     <li>CanvasでWeb serviceを作成または <strong>設定</strong> を開き、アプリが待ち受ける <strong>Port</strong> と <strong>Domains</strong> に <code>app.example.com</code> を入力して保存します。BotとJobにはPortやDomainを設定できません。</li>
@@ -96,7 +96,7 @@
 KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
   docker compose -f compose.yaml -f compose.acme.yaml up --build -d`}</code></pre><p>これはsource checkout用の手順です。インストーラー導入先で、このコマンドを任意のディレクトリから実行しないでください。DNS反映後はVPSの外部ネットワークから <code>{`https://app.example.com`}</code> を開き、期待する応答と有効な証明書チェーンを確認します。</p></details>
 
-  <h4>公開ルートを制限する</h4>
+  <h3>公開ルートを制限する</h3>
 
   <p>たとえば管理画面の <strong>運用</strong> から <strong>Route</strong> を開き、先に対象Serviceの <strong>レート制限</strong> を <code>api-100-per-minute</code>、100回、60秒、IPで作ります。次に <strong>アクセス制御</strong> の <strong>ルートを追加</strong> でそのService、パス <code>/api</code>、公開範囲 <strong>公開</strong>、作成した制限を選んで保存します。member限定にすると、信頼するログインまたはSSOで短命tokenを配る仕組みも必要です。</p>
 
@@ -104,9 +104,9 @@ KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
 </section>
 
 <section className="doc-section" id="resources">
-  <div className="section-heading"><span>10</span><h3>データベース、キャッシュ、永続ファイルを使う</h3></div>
+  <div className="section-heading"><h2>データベース、キャッシュ、永続ファイルを使う</h2></div>
 
-  <h4>PostgreSQLまたはValkeyをServiceへ渡す</h4>
+  <h3>PostgreSQLまたはValkeyをServiceへ渡す</h3>
 
   <ol>
     <li>Canvasの <strong>＋ 作成</strong> から <strong>PostgreSQL</strong> または <strong>Redis互換（Valkey）</strong> を選び、名前を付けます。MySQLとMariaDBも同じ画面から追加できます。PostgreSQLのPgBouncerは作成時にだけ選べます。</li>
@@ -115,9 +115,9 @@ KNOTPLANE_ROUTE_BIND=0.0.0.0 KNOTPLANE_ACME_EMAIL=ops@example.com \
     <li>Serviceを再デプロイし、アプリのhealth endpointなどで接続を確認します。URLとパスワードをブラウザ、ログ、設定ファイルへ出力しないでください。</li>
   </ol>
 
-  <p>ResourceはEnvironment専用で、外部のhost portを公開しません。Resourceを別Environmentへ同期してもデータは移りません。PostgreSQLの論理バックアップと別Environmentへの復元、Service Volumeのバックアップは <a href="#recovery">バックアップと復旧</a> を使います。</p>
+  <p>ResourceはEnvironment専用で、外部のhost portを公開しません。Resourceを別Environmentへ同期してもデータは移りません。PostgreSQLの論理バックアップと別Environmentへの復元、Service Volumeのバックアップは <a href="/docs/operations/#recovery">バックアップと復旧</a> を使います。</p>
 
-  <h4>Serviceの永続Volume</h4>
+  <h3>Serviceの永続Volume</h3>
 
   <p>アップロードなどService自身のファイルが必要なら、Serviceの <strong>設定</strong>にある <strong>永続Volume</strong> で <strong>＋ 追加</strong> を選びます。たとえば名前を <code>uploads</code>、Mount pathを <code>/data/uploads</code> にして保存します。これはService専用の名前付きVolumeで、再デプロイ後も残ります。</p>
 
