@@ -72,7 +72,7 @@ sudo bash /tmp/knotplane-install.sh
 
 ## Cloudflare へ公開する
 
-このサイトはサーバー実装を持たない Astro の静的サイトです。Cloudflare CLI (`cf`) は `dist/` を assets-only Worker 用の Build Output に変換し、その同一成果物を公開します。Worker 名と唯一の公開ドメインは [`cloudflare.config.ts`](./cloudflare.config.ts) に固定してあり、アカウント ID、ゾーン ID、認証情報はリポジトリに含めません。
+静的な Astro ページと配布ファイルは Workers Static Assets から配信します。公開ドキュメントを検索・取得する `/mcp` だけは Astro の Cloudflare アダプターで実行します。検索対象はビルド時に生成する6つの公開ガイドの索引のみで、KV、環境変数、認証やサーバー操作は不要です。Cloudflare CLI (`cf`) が生成した Build Output をそのまま公開します。Worker 名と唯一の公開ドメインは [`cloudflare.config.ts`](./cloudflare.config.ts) に固定してあり、アカウント ID、ゾーン ID、認証情報はリポジトリに含めません。
 
 ```bash
 npm run cf:build

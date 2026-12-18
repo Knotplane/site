@@ -1,12 +1,5 @@
 import { defineConfig } from "cf/config";
 
-/**
- * Production hosting configuration for Cloudflare CLI (`cf`).
- *
- * `cf build` turns Astro's static output into Build Output, then
- * `cf deploy --prebuilt` publishes it as an assets-only Worker. Do not add an
- * entrypoint here: this site intentionally has no server-side Worker code.
- */
 export default defineConfig({
   worker: {
     name: "knotplane-site",
@@ -15,6 +8,7 @@ export default defineConfig({
     workersDev: false,
     assets: {
       htmlHandling: "force-trailing-slash",
+      runWorkerFirst: ["/mcp", "/mcp/"],
     },
   },
 });

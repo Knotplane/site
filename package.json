@@ -17,16 +17,23 @@
     "test:publish-image-release": "node test/publish-image-release.mjs",
     "test:docs-install": "node test/docs-install.mjs",
     "test:docs-usage": "npm run build && node test/docs-usage.mjs",
-    "test:home": "npm run build && node test/home.mjs"
+    "test:home": "npm run build && node test/home.mjs",
+    "test:docs-mcp": "npm run build && node --experimental-strip-types --test test/docs-mcp.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "15.0.0",
     "@astrojs/mdx": "^8.2.0",
     "astro": "^7.5.2",
     "cf": "^1.1.0",
+    "parse5": "8.1.1",
     "typescript": "^5.9.3"
   },
   "overrides": {
     "css-what": "8.1.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
   }
 }
