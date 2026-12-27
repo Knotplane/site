@@ -12,7 +12,7 @@ if (process.env.KNOTPLANE_SITE_E2E !== "1") {
 }
 
 const siteDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outputDirectory = resolve(siteDirectory, "dist");
+const outputDirectory = resolve(siteDirectory, ".cloudflare/output/v1/workers/default/assets");
 const helperDirectory = process.env.KNOTPLANE_E2E_HELPER_DIR;
 if (!helperDirectory || !isAbsolute(helperDirectory) || !relative(siteDirectory, helperDirectory).startsWith("..")) {
   throw new Error("Set KNOTPLANE_E2E_HELPER_DIR to an absolute Playwright helper directory outside this repository.");
