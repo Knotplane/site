@@ -24,6 +24,7 @@ KNOTPLANE_HOST_COMMAND_URL=""
 KNOTPLANE_HOST_COMMAND_SHA256=""
 MANIFEST_FILE=""
 DRY_RUN=0
+UPGRADE_EXISTING=0
 SKIP_DOCKER_INSTALL=0
 HOST_PLATFORM=""
 DOCKER_APT_DISTRO=""
@@ -96,6 +97,7 @@ Options:
   --public-ip IPV4            publish the initial setup URL through this public IPv4 address
   --local-only                keep HTTP and HTTPS ingress bound to this server only
   --dry-run, --check          validate the release plan without changing the host
+  --upgrade                   Bootstrap an existing Linux installation to the current verified release
   --skip-docker-install       use existing local Docker; never install or start it
   --skip-resource-check       skip memory and disk capacity checks
   --help                      show this help
@@ -127,6 +129,7 @@ parse_args() {
         (( PUBLIC_IP_SPECIFIED == 0 )) || fail "--local-only cannot be used with --public-ip"
         NETWORK_MODE="local"; LOCAL_ONLY_SPECIFIED=1; shift ;;
       --dry-run|--check) DRY_RUN=1; shift ;;
+      --upgrade) UPGRADE_EXISTING=1; shift ;;
       --skip-docker-install) SKIP_DOCKER_INSTALL=1; shift ;;
       --skip-resource-check) SKIP_RESOURCE_CHECK=1; shift ;;
       --help) usage; exit 0 ;;
@@ -139,6 +142,8 @@ parse_args() {
     fi
     MANIFEST_URL="${RELEASE_ORIGIN}/${REQUESTED_VERSION}/images.env"
   fi
+  (( UPGRADE_EXISTING == 0 || (PUBLIC_IP_SPECIFIED == 0 && LOCAL_ONLY_SPECIFIED == 0 && SKIP_DOCKER_INSTALL == 0) )) ||
+    fail "--upgrade cannot be combined with network or Docker install options"
 }
 
 detect_direct_public_ipv4() {
@@ -466,6 +471,7 @@ KNOTPLANE_INSTALL_DIR=$INSTALL_ROOT
 KNOTPLANE_COMPOSE_PROJECT=knotplane
 KNOTPLANE_BACKUP_DIR=$INSTALL_ROOT/backups
 KNOTPLANE_HISTORY_FILE=$INSTALL_ROOT/releases/history
+KNOTPLANE_UPDATE_DIRECTORY=$INSTALL_ROOT/update-control
 KNOTPLANE_ADMIN_BIND=127.0.0.1
 KNOTPLANE_ADMIN_PORT=4310
 KNOTPLANE_SITES_PORT=4311
@@ -501,6 +507,27 @@ install_host_command() {
   [[ "$calculated" == "$KNOTPLANE_HOST_COMMAND_SHA256" ]] || fail "host command checksum does not match the image manifest"
   bash -n "$temporary" || fail "host command is not a valid shell script"
   install -m 0755 "$temporary" /usr/local/bin/knotplane-host; HOST_COMMAND_INSTALLED=1; rm -f "$temporary"; trap - RETURN
+}
+
+host_command_path() {
+  if [[ ${KNOTPLANE_INSTALLER_TEST_MODE:-} == 1 && -n ${KNOTPLANE_TEST_HOST_COMMAND:-} ]]; then
+    printf '%s' "$KNOTPLANE_TEST_HOST_COMMAND"
+  else
+    printf '%s' /usr/local/bin/knotplane-host
+  fi
+}
+
+bootstrap_existing_host_update() {
+  local host_command
+  host_command=$(host_command_path)
+  [[ -d "$INSTALL_ROOT" && ! -L "$INSTALL_ROOT" && -d "$CONFIG_ROOT" && ! -L "$CONFIG_ROOT" ]] ||
+    fail "no supported Knotplane installation was found"
+  safe_root_owned_path "$INSTALL_ROOT" && safe_root_owned_path "$CONFIG_ROOT" && safe_root_owned_path "$HOST_ENV" ||
+    fail "existing Knotplane host state is not root-owned and safe"
+  [[ -f $host_command && ! -L $host_command ]] ||
+    fail "existing Knotplane host command is missing or unsafe"
+  install_host_command
+  "$host_command" update
 }
 
 compose_release() {
@@ -653,16 +680,25 @@ main() {
     rm -f -- "$MANIFEST_FILE"; trap - EXIT
     return
   fi
+  if ((UPGRADE_EXISTING)); then
+    [[ "$(id -u)" -eq 0 ]] || fail "run this installer with sudo"
+    WORK_DIR="$(mktemp -d)"; trap 'rm -rf -- "$WORK_DIR" "$MANIFEST_FILE"' EXIT
+    bootstrap_existing_host_update
+    rm -rf -- "$WORK_DIR" "$MANIFEST_FILE"; trap - EXIT
+    say "Updated the existing Knotplane installation to the verified release $(release_id)"
+    return
+  fi
   assert_fresh_host; adopt_resume_network_mode
   if ((!SKIP_DOCKER_INSTALL)); then install_docker; verify_existing_docker; fi
   WORK_DIR="$(mktemp -d)"; trap 'status=$?; rm -rf -- "$WORK_DIR"; cleanup_unactivated_failure "$status"' EXIT
   if (( RESUME )); then RELEASE_DIR="${INSTALL_ROOT}/releases/$(release_id)"; else
     NEW_INSTALL=1; [[ -e /usr/local/bin/knotplane-host || -L /usr/local/bin/knotplane-host ]] && HOST_COMMAND_PREEXISTED=1
-    mkdir -p "$INSTALL_ROOT/releases" "$INSTALL_ROOT/backups" "$CONFIG_ROOT"; chmod 0755 "$INSTALL_ROOT" "$INSTALL_ROOT/releases" "$CONFIG_ROOT"; chmod 0700 "$INSTALL_ROOT/backups"
+    mkdir -p "$INSTALL_ROOT/releases" "$INSTALL_ROOT/backups" "$INSTALL_ROOT/update-control" "$CONFIG_ROOT"; chmod 0755 "$INSTALL_ROOT" "$INSTALL_ROOT/releases" "$CONFIG_ROOT"; chmod 0700 "$INSTALL_ROOT/backups" "$INSTALL_ROOT/update-control"
     RELEASE_DIR="${INSTALL_ROOT}/releases/$(release_id)"; write_install_marker; write_host_env; download_release_files
   fi
   install_host_command; start_release
   ln -s "releases/$(release_id)" "${INSTALL_ROOT}/current"; printf '%s\n' "$(release_id)" > "$INSTALL_ROOT/releases/history"; chmod 0600 "$INSTALL_ROOT/releases/history"
+  knotplane-host enable-ui-updates
   knotplane-host doctor; print_next_steps
   rm -f -- "$INSTALL_MARKER" "$MANIFEST_FILE"; INSTALL_MARKER_WRITTEN=0; rm -rf -- "$WORK_DIR"; trap - EXIT
 }
@@ -724,6 +760,31 @@ macos_desktop_confirm() {
   [[ $confirmation == yes ]] || fail 'Docker Desktop was not selected; no changes made. Use --vm for a separate VM'
 }
 
+macos_desktop_existing_state() {
+  local object
+  [[ -d $desktop_state && ! -L $desktop_state && -O $desktop_state ]] ||
+    fail 'no installer-managed Docker Desktop deployment found'
+  for object in engine-id images.env compose.yaml desktop.env; do
+    [[ -O "$desktop_state/$object" && -f "$desktop_state/$object" && ! -L "$desktop_state/$object" ]] ||
+      fail 'Docker Desktop deployment state is missing or invalid'
+  done
+  [[ $engine_id == "$(cat "$desktop_state/engine-id")" ]] ||
+    fail 'the Docker Desktop engine has changed; refusing to use this project'
+}
+
+macos_desktop_install_host_command() {
+  local temporary calculated
+  temporary=$(mktemp "$desktop_state/.host-command.XXXXXX")
+  trap 'rm -f -- "$temporary"' RETURN
+  curl --fail --show-error --silent --location --proto '=https' --tlsv1.2 "$KNOTPLANE_HOST_COMMAND_URL" --output "$temporary"
+  calculated=$(shasum -a 256 "$temporary" | awk '{print $1}')
+  [[ $calculated == "$KNOTPLANE_HOST_COMMAND_SHA256" ]] || fail 'host command checksum does not match the image manifest'
+  bash -n "$temporary" || fail 'host command is not a valid shell script'
+  install -m 0700 "$temporary" "$desktop_state/knotplane-desktop-host"
+  rm -f -- "$temporary"
+  trap - RETURN
+}
+
 macos_desktop_main() (
   local desktop_state="$HOME/.knotplane-docker-desktop"
   local desktop_endpoint="unix://$HOME/.docker/run/docker.sock"
@@ -743,8 +804,11 @@ macos_desktop_main() (
       --console)
         [[ $action != check ]] || fail '--check and --console cannot be combined'
         action=console ;;
+      --upgrade)
+        [[ $action == install ]] || fail '--upgrade cannot be combined with --console or --check'
+        action=upgrade ;;
       --help|-h)
-        printf '%s\n' 'Usage: install.sh --existing-docker [--version vX.Y.Z | --console | --check]' \
+        printf '%s\n' 'Usage: install.sh --existing-docker [--version vX.Y.Z | --console | --check | --upgrade]' \
           'Use the verified local Docker Desktop engine, always with private loopback ingress.'
         return ;;
       *) fail "unsupported Docker Desktop option: $flag (this path is local-only)" ;;
@@ -761,13 +825,7 @@ macos_desktop_main() (
   trap 'rm -f -- "$MANIFEST_FILE" "$download"' EXIT
   if [[ $action == console ]]; then
     [[ -z $REQUESTED_VERSION ]] || fail '--version cannot be combined with --console'
-    [[ -d $desktop_state && ! -L $desktop_state && -O $desktop_state ]] ||
-      fail 'no installer-managed Docker Desktop deployment found'
-    for object in engine-id images.env compose.yaml desktop.env; do
-      [[ -O "$desktop_state/$object" && -f "$desktop_state/$object" && ! -L "$desktop_state/$object" ]] ||
-        fail 'Docker Desktop deployment state is missing or invalid'
-    done
-    [[ $engine_id == "$(cat "$desktop_state/engine-id")" ]] || fail 'the Docker Desktop engine has changed; refusing to use this project'
+    macos_desktop_existing_state
     if [[ -t 1 ]]; then
       token=$(macos_desktop_compose exec -T control sh -c 'test -s /data/setup-token && cat /data/setup-token') || token=''
       if [[ $token =~ ^[A-Za-z0-9_-]{32}$ ]]; then
@@ -776,6 +834,16 @@ macos_desktop_main() (
       fi
     fi
     say 'Private console: http://localhost:4310 (use --console in a terminal if you still need the one-time setup URL)'
+    return
+  fi
+
+  if [[ $action == upgrade ]]; then
+    [[ -z $REQUESTED_VERSION ]] || fail '--version cannot be combined with --upgrade'
+    macos_desktop_existing_state
+    load_manifest; validate_release_values
+    macos_desktop_install_host_command
+    "$desktop_state/knotplane-desktop-host" desktop-update --state "$desktop_state"
+    say 'Docker Desktop Knotplane release update completed.'
     return
   fi
 
@@ -800,7 +868,7 @@ macos_desktop_main() (
   install -m 0600 "$MANIFEST_FILE" "$desktop_state/images.env"
   install -m 0600 "$download" "$desktop_state/compose.yaml"
   printf '%s\n' "$engine_id" > "$desktop_state/engine-id"
-  cat > "$desktop_state/desktop.env" <<'DESKTOP'
+  cat > "$desktop_state/desktop.env" <<EOF
 KNOTPLANE_ADMIN_BIND=127.0.0.1
 KNOTPLANE_ADMIN_PORT=4310
 KNOTPLANE_SITES_PORT=4311
@@ -808,7 +876,11 @@ KNOTPLANE_CONSOLE_TUNNEL_PORT=4322
 KNOTPLANE_ROUTE_BIND=127.0.0.1
 KNOTPLANE_HTTP_PORT=8080
 KNOTPLANE_HTTPS_PORT=8443
-DESKTOP
+KNOTPLANE_UPDATE_DIRECTORY=$desktop_state/update-control
+EOF
+  mkdir -m 700 -- "$desktop_state/update-control"
+  macos_desktop_install_host_command
+  "$desktop_state/knotplane-desktop-host" desktop-enable-ui-updates --state "$desktop_state"
   macos_desktop_docker pull "$KNOTPLANE_MEDIA_WORKER_IMAGE"
   macos_desktop_compose pull control agent ingress
   macos_desktop_compose up --no-build -d || fail 'Docker Desktop activation failed; state was kept. See the VM guide'
@@ -984,6 +1056,9 @@ macos_dispatch() (
       --console)
         [[ $action != check ]] || fail '--check and --console cannot be combined'
         action=console; forwarded+=("$option") ;;
+      --upgrade)
+        [[ $action == install ]] || fail '--upgrade cannot be combined with --console or --check'
+        action=upgrade; forwarded+=("$option") ;;
       --version)
         (($#)) || fail '--version needs a value'
         [[ $1 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'use --version vX.Y.Z'
@@ -996,7 +1071,7 @@ macos_dispatch() (
   done
   if ((help)); then
     if [[ $backend == --existing-docker ]]; then macos_desktop_main --help; return; fi
-    printf '%s\n' 'Usage (macOS): install.sh [--existing-docker | --vm] [--version vX.Y.Z] [--check]' \
+    printf '%s\n' 'Usage (macOS): install.sh [--existing-docker | --vm] [--version vX.Y.Z] [--check | --upgrade]' \
       '       install.sh [--existing-docker | --vm] --console' \
       'Interactive installs prefer verified local Docker Desktop and ask before enabling Agent access.' \
       'Use --vm for a private Multipass VM, or choose --existing-docker explicitly in automation.' \
@@ -1028,6 +1103,13 @@ macos_dispatch() (
     [[ ! -e $vm_state && ! -L $vm_state && ! -e $desktop_state && ! -L $desktop_state ]] ||
       fail 'macOS installer state already exists; use --console if installation succeeded or see the VM guide'
     [[ -t 1 ]] || fail 'non-interactive macOS install: choose --existing-docker for local Docker Desktop or --vm for a separate VM'
+  fi
+
+  if [[ $action == upgrade ]]; then
+    [[ $backend != --vm ]] || fail 'run Knotplane updates inside the managed VM with sudo knotplane-host update'
+    [[ -e $desktop_state && ! -L $desktop_state ]] || fail 'no Docker Desktop Knotplane deployment found'
+    macos_desktop_main "$@"
+    return
   fi
 
   # A present IPC path or Desktop context is a candidate, not trusted evidence.
